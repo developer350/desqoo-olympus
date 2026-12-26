@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Mail\ResetPasswordMail;
 use App\Models\User;
 use App\Notifications\SpartaResetPasswordNotification;
 use Illuminate\Auth\Events\PasswordReset;
@@ -224,13 +225,37 @@ class PasswordResetTest extends TestCase
             ->assertSessionHas('status');
 
         Notification::assertSentTo($user, SpartaResetPasswordNotification::class, function (SpartaResetPasswordNotification $notification) use ($user): bool {
-            $mailMessage = $notification->toMail($user);
+            $mailable = $notification->toMail($user);
 
-            $this->assertStringStartsWith('https://sparta.example.test/reset-password/', $mailMessage->actionUrl);
-            $this->assertStringNotContainsString('evil.example.com', $mailMessage->actionUrl);
+            $this->assertInstanceOf(ResetPasswordMail::class, $mailable);
+            $this->assertStringStartsWith('https://sparta.example.test/reset-password/', $mailable->resetUrl);
+            $this->assertStringNotContainsString('evil.example.com', $mailable->resetUrl);
 
             return true;
         });
+    }
+
+    public function test_reset_password_notification_builds_mailable_with_embedded_logo_and_branding(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Alex Mercer',
+            'email' => 'alex@spartacolt.local',
+        ]);
+
+        $notification = new SpartaResetPasswordNotification('sample-reset-token');
+        $mailable = $notification->toMail($user);
+
+        $this->assertInstanceOf(ResetPasswordMail::class, $mailable);
+        $this->assertTrue($mailable->hasTo($user->email));
+        $mailable->assertHasSubject('Desqoo Olympus — Reset Password Notification');
+
+        $mailable->assertSeeInHtml('Desqoo Olympus');
+        $mailable->assertSeeInHtml('PRODUCTION MANAGEMENT');
+        $mailable->assertSeeInHtml('Alex Mercer');
+        $mailable->assertSeeInHtml('alt="Desqoo Olympus Logo"', false);
+        $mailable->assertSeeInHtml('data:image/png;base64,', false);
+        $mailable->assertSeeInHtml($mailable->resetUrl);
+        $this->assertFileExists(public_path('images/desqoo-olympus-logo.png'));
     }
 
     public function test_array_email_input_returns_validation_error_instead_of_server_error(): void

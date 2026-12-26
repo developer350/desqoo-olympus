@@ -54,6 +54,7 @@ function submit(): void {
                 required
                 autofocus
                 :error="form.errors.email"
+                @update:model-value="form.clearErrors('email')"
             >
                 <template #icon>
                     <svg
@@ -80,6 +81,7 @@ function submit(): void {
                 placeholder="Enter your password"
                 required
                 :error="form.errors.password"
+                @update:model-value="form.clearErrors('password')"
             />
 
             <div class="flex flex-wrap items-center justify-between gap-3">

@@ -5,6 +5,7 @@ import { routes } from '@/lib/routes';
 import type {
     PaginatedUsers,
     SortDirection,
+    UserBulkAction,
     UserFiltersState,
     UserRecord,
     UserSortableColumn,
@@ -23,6 +24,8 @@ export function useUsers(
 
     const isLoading = ref(false);
     const processingUserId = ref<number | null>(null);
+    const isBulkProcessing = ref(false);
+    const activeBulkAction = ref<UserBulkAction | null>(null);
     const selectedIds = ref<number[]>([]);
 
     const isFormModalOpen = ref(false);
@@ -300,6 +303,82 @@ export function useUsers(
         );
     }
 
+    async function handleBulkAction(action: UserBulkAction): Promise<void> {
+        if (selectedIds.value.length === 0 || isBulkProcessing.value) {
+            return;
+        }
+
+        const count = selectedIds.value.length;
+        const noun = count === 1 ? 'user' : 'users';
+
+        const dialogConfig: Record<
+            UserBulkAction,
+            {
+                title: string;
+                text: string;
+                confirmButtonText: string;
+                icon: 'warning' | 'question';
+                tone: 'primary' | 'warning' | 'danger';
+            }
+        > = {
+            activate: {
+                title: 'Activate Selected Users',
+                text: `Restore sign-in access for ${count} selected ${noun}?`,
+                confirmButtonText: `Activate ${count} ${noun}`,
+                icon: 'warning',
+                tone: 'primary',
+            },
+            deactivate: {
+                title: 'Deactivate Selected Users',
+                text: `Deactivate ${count} selected ${noun}? Their active sessions will be terminated immediately.`,
+                confirmButtonText: `Deactivate ${count} ${noun}`,
+                icon: 'warning',
+                tone: 'warning',
+            },
+            send_reset_link: {
+                title: 'Send Password Reset Links',
+                text: `Send password reset emails to ${count} selected ${noun}? Only active eligible accounts will receive a link.`,
+                confirmButtonText:
+                    count === 1 ? 'Send Reset Link' : 'Send Reset Links',
+                icon: 'question',
+                tone: 'primary',
+            },
+            delete: {
+                title: 'Delete Selected Users',
+                text: `Are you sure you want to delete ${count} selected ${noun}? This will revoke their access immediately.`,
+                confirmButtonText: `Delete ${count} ${noun}`,
+                icon: 'warning',
+                tone: 'danger',
+            },
+        };
+
+        const confirmed = await confirmAction(dialogConfig[action]);
+        if (!confirmed) {
+            return;
+        }
+
+        isBulkProcessing.value = true;
+        activeBulkAction.value = action;
+
+        router.post(
+            routes.usersBulk,
+            {
+                action,
+                ids: [...selectedIds.value],
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    clearSelection();
+                },
+                onFinish: () => {
+                    isBulkProcessing.value = false;
+                    activeBulkAction.value = null;
+                },
+            }
+        );
+    }
+
     onUnmounted(() => {
         if (searchTimer) {
             clearTimeout(searchTimer);
@@ -315,6 +394,8 @@ export function useUsers(
         perPage,
         isLoading,
         processingUserId,
+        isBulkProcessing,
+        activeBulkAction,
         selectedIds,
         allCurrentPageSelected,
         someCurrentPageSelected,
@@ -337,5 +418,6 @@ export function useUsers(
         handleToggleStatus,
         handleDeleteUser,
         handleSendResetLink,
+        handleBulkAction,
     };
 }

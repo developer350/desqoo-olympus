@@ -5,14 +5,21 @@ import {
     ArrowUpDown,
     ChevronLeft,
     ChevronRight,
+    Loader2,
+    Mail,
     Shield,
+    Trash2,
+    UserCheck,
+    UserMinus,
     Users,
+    X,
 } from 'lucide-vue-next';
 import UserActions from '@/Components/Users/UserActions.vue';
 import UserStatusBadge from '@/Components/Users/UserStatusBadge.vue';
 import type {
     PaginatedUsers,
     SortDirection,
+    UserBulkAction,
     UserRecord,
     UserSortableColumn,
 } from '@/types/users';
@@ -23,6 +30,8 @@ interface Props {
     direction: SortDirection;
     isLoading: boolean;
     processingUserId: number | null;
+    isBulkProcessing: boolean;
+    activeBulkAction: UserBulkAction | null;
     selectedIds: number[];
     allSelected: boolean;
     someSelected: boolean;
@@ -36,6 +45,7 @@ const emit = defineEmits<{
     (e: 'toggle-select-all'): void;
     (e: 'toggle-select-row', id: number): void;
     (e: 'clear-selection'): void;
+    (e: 'bulk-action', action: UserBulkAction): void;
     (e: 'go-to-page', url: string | null): void;
     (e: 'reset-filters'): void;
     (e: 'edit', user: UserRecord): void;
@@ -76,32 +86,122 @@ function cleanPaginationLabel(label: string): string {
 <template>
     <div
         class="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
-        :aria-busy="isLoading"
+        :aria-busy="isLoading || isBulkProcessing"
     >
         <!-- Loading Bar -->
         <div
-            v-if="isLoading"
+            v-if="isLoading || isBulkProcessing"
             class="absolute inset-x-0 top-0 z-10 h-0.5 animate-pulse bg-blue-600"
             aria-hidden="true"
         />
 
-        <!-- Selection Summary Bar -->
+        <!-- Bulk Action Toolbar -->
         <div
             v-if="selectedIds.length > 0"
-            class="flex items-center justify-between border-b border-blue-100 bg-blue-50/70 px-4 py-2.5 text-xs font-medium text-blue-800"
+            role="toolbar"
+            aria-label="Bulk user actions"
+            class="flex flex-col gap-3 border-b border-blue-100 bg-blue-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
         >
-            <span>
-                {{ selectedIds.length }}
-                {{ selectedIds.length === 1 ? 'user' : 'users' }} selected on
-                this page
-            </span>
-            <button
-                type="button"
-                class="font-semibold text-blue-700 hover:text-blue-900 hover:underline"
-                @click="emit('clear-selection')"
-            >
-                Clear selection
-            </button>
+            <div class="flex items-center gap-3">
+                <span
+                    aria-live="polite"
+                    class="text-xs font-semibold text-blue-900"
+                >
+                    {{ selectedIds.length }}
+                    {{ selectedIds.length === 1 ? 'user' : 'users' }} selected
+                    on this page
+                </span>
+                <button
+                    type="button"
+                    :disabled="isBulkProcessing"
+                    class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="emit('clear-selection')"
+                >
+                    <X class="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Clear</span>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    :disabled="isBulkProcessing"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-xs transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="emit('bulk-action', 'activate')"
+                >
+                    <Loader2
+                        v-if="
+                            isBulkProcessing &&
+                            activeBulkAction === 'activate'
+                        "
+                        class="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                    />
+                    <UserCheck
+                        v-else
+                        class="h-3.5 w-3.5"
+                        aria-hidden="true"
+                    />
+                    <span>Activate</span>
+                </button>
+
+                <button
+                    type="button"
+                    :disabled="isBulkProcessing"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-semibold text-amber-700 shadow-xs transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="emit('bulk-action', 'deactivate')"
+                >
+                    <Loader2
+                        v-if="
+                            isBulkProcessing &&
+                            activeBulkAction === 'deactivate'
+                        "
+                        class="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                    />
+                    <UserMinus
+                        v-else
+                        class="h-3.5 w-3.5"
+                        aria-hidden="true"
+                    />
+                    <span>Deactivate</span>
+                </button>
+
+                <button
+                    type="button"
+                    :disabled="isBulkProcessing"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-xs transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="emit('bulk-action', 'send_reset_link')"
+                >
+                    <Loader2
+                        v-if="
+                            isBulkProcessing &&
+                            activeBulkAction === 'send_reset_link'
+                        "
+                        class="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                    />
+                    <Mail v-else class="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Send Reset Link</span>
+                </button>
+
+                <button
+                    type="button"
+                    :disabled="isBulkProcessing"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 shadow-xs transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="emit('bulk-action', 'delete')"
+                >
+                    <Loader2
+                        v-if="
+                            isBulkProcessing && activeBulkAction === 'delete'
+                        "
+                        class="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                    />
+                    <Trash2 v-else class="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Delete</span>
+                </button>
+            </div>
         </div>
 
         <!-- Empty State -->
@@ -148,8 +248,9 @@ function cleanPaginationLabel(label: string): string {
                                 type="checkbox"
                                 :checked="allSelected"
                                 :indeterminate.prop="someSelected"
+                                :disabled="isBulkProcessing"
                                 aria-label="Select all users on current page"
-                                class="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                                class="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                                 @change="emit('toggle-select-all')"
                             />
                         </th>
@@ -217,8 +318,9 @@ function cleanPaginationLabel(label: string): string {
                             <input
                                 type="checkbox"
                                 :checked="isRowSelected(user.id)"
+                                :disabled="isBulkProcessing"
                                 :aria-label="`Select ${user.name}`"
-                                class="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                                class="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                                 @change="emit('toggle-select-row', user.id)"
                             />
                         </td>
@@ -313,8 +415,9 @@ function cleanPaginationLabel(label: string): string {
                         <input
                             type="checkbox"
                             :checked="isRowSelected(user.id)"
+                            :disabled="isBulkProcessing"
                             :aria-label="`Select ${user.name}`"
-                            class="mt-1 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+                            class="mt-1 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                             @change="emit('toggle-select-row', user.id)"
                         />
                         <div class="min-w-0">
@@ -396,7 +499,7 @@ function cleanPaginationLabel(label: string): string {
             >
                 <button
                     type="button"
-                    :disabled="!users.links.prev || isLoading"
+                    :disabled="!users.links.prev || isLoading || isBulkProcessing"
                     aria-label="Previous page"
                     class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     @click="emit('go-to-page', users.links.prev)"
@@ -412,9 +515,9 @@ function cleanPaginationLabel(label: string): string {
                     <button
                         v-if="link.url"
                         type="button"
-                        :disabled="isLoading"
+                        :disabled="isLoading || isBulkProcessing"
                         :aria-current="link.active ? 'page' : undefined"
-                        class="inline-flex h-8 min-w-[32px] items-center justify-center rounded-lg border px-2.5 text-xs font-semibold transition-colors"
+                        class="inline-flex h-8 min-w-[32px] items-center justify-center rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                         :class="
                             link.active
                                 ? 'border-blue-700 bg-blue-700 text-white'
@@ -434,7 +537,7 @@ function cleanPaginationLabel(label: string): string {
 
                 <button
                     type="button"
-                    :disabled="!users.links.next || isLoading"
+                    :disabled="!users.links.next || isLoading || isBulkProcessing"
                     aria-label="Next page"
                     class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     @click="emit('go-to-page', users.links.next)"

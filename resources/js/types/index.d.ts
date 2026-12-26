@@ -18,6 +18,7 @@ export interface AuthData {
 export interface FlashProps {
     status: string | null;
     success: string | null;
+    warning: string | null;
     error: string | null;
 }
 

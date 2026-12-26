@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserBulkAction;
 use App\Enums\UserRole;
+use App\Http\Requests\Users\BulkUserActionRequest;
 use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
 use App\Http\Resources\UserResource;
+use App\Mail\UserActivatedMail;
+use App\Mail\UserDeactivatedMail;
 use App\Models\User;
+use App\Services\BulkUserActionService;
 use App\Services\UserSessionManager;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -150,8 +156,10 @@ class UserController extends Controller
         UserSessionManager $sessionManager,
     ): RedirectResponse {
         $validated = $request->validated();
+        $activatedUser = null;
+        $deactivatedUser = null;
 
-        DB::transaction(function () use ($request, $validated, $user, $sessionManager): void {
+        DB::transaction(function () use ($request, $validated, $user, $sessionManager, &$activatedUser, &$deactivatedUser): void {
             /** @var User $locked */
             $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
@@ -202,6 +210,7 @@ class UserController extends Controller
                 }
             }
 
+            $wasActivated = ! $locked->is_active && $nextActive;
             $wasDeactivated = $locked->is_active && ! $nextActive;
             $roleDowngraded = $locked->role !== $nextRole
                 && (! $nextRole->canManageUsers() || ($locked->role === UserRole::SuperAdmin && $nextRole !== UserRole::SuperAdmin));
@@ -229,6 +238,14 @@ class UserController extends Controller
                 $locked->forceFill($attributes)->save();
             }
 
+            if ($wasActivated) {
+                $activatedUser = $locked;
+            }
+
+            if ($wasDeactivated) {
+                $deactivatedUser = $locked;
+            }
+
             if ($emailChanged) {
                 DB::table(config('auth.passwords.users.table', 'password_reset_tokens'))
                     ->whereIn('email', [$oldEmail, $locked->email])
@@ -239,6 +256,30 @@ class UserController extends Controller
                 $sessionManager->invalidateFor($locked, $wasDeactivated);
             }
         });
+
+        if ($activatedUser !== null) {
+            try {
+                Mail::to($activatedUser->email)->send(new UserActivatedMail($activatedUser));
+            } catch (Throwable $exception) {
+                Log::error('Failed to send user activation email.', [
+                    'target_user_id' => $activatedUser->id,
+                    'actor_user_id' => $request->user()?->id,
+                    'exception_class' => $exception::class,
+                    'code' => $exception->getCode(),
+                ]);
+            }
+        }
+
+        if ($deactivatedUser !== null) {
+            try {
+                Mail::to($deactivatedUser->email)->send(new UserDeactivatedMail($deactivatedUser));
+            } catch (Throwable $exception) {
+                Log::error('Failed to send user deactivation email.', [
+                    'user_id' => $deactivatedUser->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+        }
 
         return back()->with('success', 'User updated successfully.');
     }
@@ -342,5 +383,101 @@ class UserController extends Controller
         return $request->expectsJson()
             ? response()->json(['message' => $message], 422)
             : back()->with('error', $message);
+    }
+
+    public function bulk(
+        BulkUserActionRequest $request,
+        BulkUserActionService $service,
+    ): RedirectResponse|JsonResponse {
+        $action = UserBulkAction::from((string) $request->validated('action'));
+        $ids = array_map('intval', (array) $request->validated('ids'));
+        $rateLimitKey = 'user:'.$request->user()->id;
+
+        $result = $service->execute($request->user(), $action, $ids, $rateLimitKey);
+
+        if ($result['all_unauthorized']) {
+            $message = 'You are not authorized to perform this action on any of the selected users.';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message, ...$result], 403);
+            }
+
+            abort(403, $message);
+        }
+
+        $message = $this->formatBulkMessage($action, $result);
+
+        if ($result['processed'] === 0) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $message, ...$result], 422)
+                : back()->with('error', $message);
+        }
+
+        if ($result['skipped_count'] > 0 || $result['mail_failures'] > 0) {
+            return $request->expectsJson()
+                ? response()->json(['message' => $message, ...$result], 200)
+                : back()->with('warning', $message);
+        }
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, ...$result], 200)
+            : back()->with('success', $message);
+    }
+
+    /**
+     * @param  array{
+     *     processed: int,
+     *     skipped_count: int,
+     *     mail_failures: int
+     * }  $result
+     */
+    private function formatBulkMessage(UserBulkAction $action, array $result): string
+    {
+        $processed = $result['processed'];
+        $skipped = $result['skipped_count'];
+        $mailFailures = $result['mail_failures'];
+        $userWord = $processed === 1 ? 'user' : 'users';
+
+        if ($processed === 0) {
+            if ($action === UserBulkAction::SendResetLink) {
+                return "No password reset links were sent ({$skipped} skipped).";
+            }
+
+            $verb = match ($action) {
+                UserBulkAction::Activate => 'activated',
+                UserBulkAction::Deactivate => 'deactivated',
+                UserBulkAction::Delete => 'deleted',
+            };
+
+            return "No users were {$verb} ({$skipped} skipped).";
+        }
+
+        if ($action === UserBulkAction::SendResetLink) {
+            $base = "Password reset link".($processed === 1 ? '' : 's')." sent to {$processed} {$userWord}";
+
+            return $skipped > 0
+                ? "{$base}, {$skipped} skipped."
+                : "{$base}.";
+        }
+
+        $verb = match ($action) {
+            UserBulkAction::Activate => 'activated',
+            UserBulkAction::Deactivate => 'deactivated',
+            UserBulkAction::Delete => 'deleted',
+        };
+
+        if ($skipped > 0) {
+            $message = "{$processed} {$userWord} {$verb}, {$skipped} skipped.";
+        } else {
+            $message = "{$processed} {$userWord} {$verb} successfully.";
+        }
+
+        if ($mailFailures > 0 && in_array($action, [UserBulkAction::Activate, UserBulkAction::Deactivate], true)) {
+            $emailWord = $mailFailures === 1 ? 'email' : 'emails';
+            $kind = $action === UserBulkAction::Activate ? 'activation' : 'deactivation';
+            $message .= " ({$mailFailures} {$kind} {$emailWord} failed to send.)";
+        }
+
+        return $message;
     }
 }

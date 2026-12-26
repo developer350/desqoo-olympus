@@ -31,7 +31,19 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
 
         RateLimiter::for('admin-reset-link', function (Request $request) {
-            return Limit::perMinute(10)->by(($request->user()?->id ?? 'guest').'|'.$request->ip());
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(10)->by($key);
+        });
+
+        RateLimiter::for('admin-bulk-users', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(10)->by($key);
         });
 
         Password::defaults(function () {

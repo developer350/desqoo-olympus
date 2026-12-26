@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import { X } from 'lucide-vue-next';
+import { Eye, EyeOff, X } from 'lucide-vue-next';
 import { routes } from '@/lib/routes';
 import type { RoleOption, UserRecord } from '@/types/users';
 
@@ -20,6 +20,8 @@ const emit = defineEmits<{
 const isEditMode = computed(() => props.user !== null);
 const nameInputRef = ref<HTMLInputElement | null>(null);
 const panelRef = ref<HTMLDivElement | null>(null);
+const showPassword = ref(false);
+const showPasswordConfirmation = ref(false);
 let previousActiveElement: HTMLElement | null = null;
 let previousBodyOverflow: string | null = null;
 
@@ -45,6 +47,8 @@ watch(
     () => [props.open, props.user] as const,
     async ([isOpen, targetUser], [wasOpen]) => {
         if (!isOpen) {
+            showPassword.value = false;
+            showPasswordConfirmation.value = false;
             if (wasOpen) {
                 restoreBodyScroll();
                 if (
@@ -66,6 +70,8 @@ watch(
             lockBodyScroll();
         }
 
+        showPassword.value = false;
+        showPasswordConfirmation.value = false;
         form.clearErrors();
 
         if (targetUser) {
@@ -118,6 +124,13 @@ function handleClose(): void {
         return;
     }
     emit('close');
+}
+
+function handlePasswordConfirmationInput(): void {
+    form.clearErrors('password_confirmation');
+    if (form.password === form.password_confirmation) {
+        form.clearErrors('password');
+    }
 }
 
 function handleSubmit(): void {
@@ -245,7 +258,7 @@ onUnmounted(() => {
                     </button>
                 </div>
 
-                <form class="space-y-4 p-6" @submit.prevent="handleSubmit">
+                <form class="space-y-4 p-6" novalidate @submit.prevent="handleSubmit">
                     <!-- Name -->
                     <div>
                         <label
@@ -269,14 +282,16 @@ onUnmounted(() => {
                             class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                             :class="
                                 form.errors.name
-                                    ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600/20'
+                                    ? 'border-red-500 focus:border-red-600 focus:ring-red-600/20'
                                     : ''
                             "
+                            @input="form.clearErrors('name')"
                         />
                         <p
                             v-if="form.errors.name"
                             id="user-name-error"
-                            class="mt-1 text-xs font-medium text-rose-600"
+                            role="alert"
+                            class="mt-1 text-xs font-medium text-red-600"
                         >
                             {{ form.errors.name }}
                         </p>
@@ -304,14 +319,16 @@ onUnmounted(() => {
                             class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                             :class="
                                 form.errors.email
-                                    ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600/20'
+                                    ? 'border-red-500 focus:border-red-600 focus:ring-red-600/20'
                                     : ''
                             "
+                            @input="form.clearErrors('email')"
                         />
                         <p
                             v-if="form.errors.email"
                             id="user-email-error"
-                            class="mt-1 text-xs font-medium text-rose-600"
+                            role="alert"
+                            class="mt-1 text-xs font-medium text-red-600"
                         >
                             {{ form.errors.email }}
                         </p>
@@ -337,9 +354,10 @@ onUnmounted(() => {
                                 class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                                 :class="
                                     form.errors.role
-                                        ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600/20'
+                                        ? 'border-red-500 focus:border-red-600 focus:ring-red-600/20'
                                         : ''
                                 "
+                                @change="form.clearErrors('role')"
                             >
                                 <option
                                     v-for="option in assignableRoles"
@@ -352,7 +370,8 @@ onUnmounted(() => {
                             <p
                                 v-if="form.errors.role"
                                 id="user-role-error"
-                                class="mt-1 text-xs font-medium text-rose-600"
+                                role="alert"
+                                class="mt-1 text-xs font-medium text-red-600"
                             >
                                 {{ form.errors.role }}
                             </p>
@@ -378,9 +397,10 @@ onUnmounted(() => {
                                 class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-100 disabled:text-slate-500"
                                 :class="
                                     form.errors.is_active
-                                        ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600/20'
+                                        ? 'border-red-500 focus:border-red-600 focus:ring-red-600/20'
                                         : ''
                                 "
+                                @change="form.clearErrors('is_active')"
                             >
                                 <option :value="true">Active</option>
                                 <option :value="false">Inactive</option>
@@ -394,7 +414,8 @@ onUnmounted(() => {
                             <p
                                 v-if="form.errors.is_active"
                                 id="user-is_active-error"
-                                class="mt-1 text-xs font-medium text-rose-600"
+                                role="alert"
+                                class="mt-1 text-xs font-medium text-red-600"
                             >
                                 {{ form.errors.is_active }}
                             </p>
@@ -411,30 +432,57 @@ onUnmounted(() => {
                                 >
                                     Password
                                 </label>
-                                <input
-                                    id="user-form-password"
-                                    v-model="form.password"
-                                    type="password"
-                                    required
-                                    autocomplete="new-password"
-                                    placeholder="Min 8 chars, mixed case & number"
-                                    :aria-invalid="Boolean(form.errors.password)"
-                                    :aria-describedby="
-                                        form.errors.password
-                                            ? 'user-password-error'
-                                            : undefined
-                                    "
-                                    class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                                    :class="
-                                        form.errors.password
-                                            ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600/20'
-                                            : ''
-                                    "
-                                />
+                                <div class="relative mt-1">
+                                    <input
+                                        id="user-form-password"
+                                        v-model="form.password"
+                                        :type="showPassword ? 'text' : 'password'"
+                                        required
+                                        autocomplete="new-password"
+                                        placeholder="Min 8 chars, mixed case & number"
+                                        :aria-invalid="Boolean(form.errors.password)"
+                                        :aria-describedby="
+                                            form.errors.password
+                                                ? 'user-password-error'
+                                                : undefined
+                                        "
+                                        class="block w-full rounded-lg border border-slate-300 py-2 pl-3 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                                        :class="
+                                            form.errors.password
+                                                ? 'border-red-500 focus:border-red-600 focus:ring-red-600/20'
+                                                : ''
+                                        "
+                                        @input="form.clearErrors('password')"
+                                    />
+                                    <button
+                                        type="button"
+                                        :disabled="form.processing"
+                                        :aria-label="
+                                            showPassword
+                                                ? 'Hide password'
+                                                : 'Show password'
+                                        "
+                                        :aria-pressed="showPassword"
+                                        class="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-slate-400 transition-colors hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                        @click="showPassword = !showPassword"
+                                    >
+                                        <Eye
+                                            v-if="!showPassword"
+                                            class="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                        <EyeOff
+                                            v-else
+                                            class="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </div>
                                 <p
                                     v-if="form.errors.password"
                                     id="user-password-error"
-                                    class="mt-1 text-xs font-medium text-rose-600"
+                                    role="alert"
+                                    class="mt-1 text-xs font-medium text-red-600"
                                 >
                                     {{ form.errors.password }}
                                 </p>
@@ -447,29 +495,68 @@ onUnmounted(() => {
                                 >
                                     Confirm Password
                                 </label>
-                                <input
-                                    id="user-form-password-confirmation"
-                                    v-model="form.password_confirmation"
-                                    type="password"
-                                    required
-                                    autocomplete="new-password"
-                                    placeholder="Re-enter password"
-                                    :aria-invalid="
-                                        Boolean(
+                                <div class="relative mt-1">
+                                    <input
+                                        id="user-form-password-confirmation"
+                                        v-model="form.password_confirmation"
+                                        :type="
+                                            showPasswordConfirmation
+                                                ? 'text'
+                                                : 'password'
+                                        "
+                                        required
+                                        autocomplete="new-password"
+                                        placeholder="Re-enter password"
+                                        :aria-invalid="
+                                            Boolean(
+                                                form.errors.password_confirmation
+                                            )
+                                        "
+                                        :aria-describedby="
                                             form.errors.password_confirmation
-                                        )
-                                    "
-                                    :aria-describedby="
-                                        form.errors.password_confirmation
-                                            ? 'user-password_confirmation-error'
-                                            : undefined
-                                    "
-                                    class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                                />
+                                                ? 'user-password_confirmation-error'
+                                                : undefined
+                                        "
+                                        class="block w-full rounded-lg border border-slate-300 py-2 pl-3 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                                        :class="
+                                            form.errors.password_confirmation
+                                                ? 'border-red-500 focus:border-red-600 focus:ring-red-600/20'
+                                                : ''
+                                        "
+                                        @input="handlePasswordConfirmationInput"
+                                    />
+                                    <button
+                                        type="button"
+                                        :disabled="form.processing"
+                                        :aria-label="
+                                            showPasswordConfirmation
+                                                ? 'Hide confirm password'
+                                                : 'Show confirm password'
+                                        "
+                                        :aria-pressed="showPasswordConfirmation"
+                                        class="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-slate-400 transition-colors hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                        @click="
+                                            showPasswordConfirmation =
+                                                !showPasswordConfirmation
+                                        "
+                                    >
+                                        <Eye
+                                            v-if="!showPasswordConfirmation"
+                                            class="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                        <EyeOff
+                                            v-else
+                                            class="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </div>
                                 <p
                                     v-if="form.errors.password_confirmation"
                                     id="user-password_confirmation-error"
-                                    class="mt-1 text-xs font-medium text-rose-600"
+                                    role="alert"
+                                    class="mt-1 text-xs font-medium text-red-600"
                                 >
                                     {{ form.errors.password_confirmation }}
                                 </p>

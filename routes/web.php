@@ -52,6 +52,9 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // Configuration (Masters, Machine Maintenance, User Management)
     Route::resource('users', UserController::class)->except(['create', 'show', 'edit']);
+    Route::post('/users/bulk', [UserController::class, 'bulk'])
+        ->middleware('throttle:admin-bulk-users')
+        ->name('users.bulk');
     Route::post('/users/{user}/send-reset-link', [UserController::class, 'sendResetLink'])
         ->middleware('throttle:admin-reset-link')
         ->name('users.send-reset-link');
