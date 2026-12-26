@@ -1,0 +1,38 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+/desqoo-olympus
+.phpactor.json
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+/auth.json
+/storage/*.key
+
+# Dependencies & Build Artifacts
+/node_modules
+/vendor
+/public/build
+/public/hot
+/public/storage
+*.tsbuildinfo
+
+# Logs, Caches & Test Output
+*.log
+/storage/pail
+/.phpunit.cache
+.phpunit.result.cache
+/coverage
+
+# Local Databases & VM Config
+/database/*.sqlite
+/database/*.sqlite-journal
+Homestead.json
+Homestead.yaml

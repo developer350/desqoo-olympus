@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Enums;
+
+use App\Models\User;
+
+enum UserRole: string
+{
+    case SuperAdmin = 'super_admin';
+    case Admin = 'admin';
+    case ProductionManager = 'production_manager';
+    case Supervisor = 'supervisor';
+    case Operator = 'operator';
+    case Viewer = 'viewer';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::SuperAdmin => 'Super Admin',
+            self::Admin => 'Admin',
+            self::ProductionManager => 'Production Manager',
+            self::Supervisor => 'Supervisor',
+            self::Operator => 'Operator',
+            self::Viewer => 'Viewer',
+        };
+    }
+
+    public function isPrivileged(): bool
+    {
+        return in_array($this, [self::SuperAdmin, self::Admin], true);
+    }
+
+    public function canManageUsers(): bool
+    {
+        return in_array($this, [self::SuperAdmin, self::Admin], true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function permissions(): array
+    {
+        return match ($this) {
+            self::SuperAdmin => [
+                'users.view',
+                'users.create',
+                'users.update',
+                'users.delete',
+                'users.toggle_status',
+                'users.send_reset_link',
+                'users.assign_privileged_roles',
+            ],
+            self::Admin => [
+                'users.view',
+                'users.create',
+                'users.update',
+                'users.delete',
+                'users.toggle_status',
+                'users.send_reset_link',
+            ],
+            self::ProductionManager,
+            self::Supervisor,
+            self::Operator,
+            self::Viewer => [],
+        };
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+
+    /**
+     * @return list<array{value: string, label: string, privileged: bool}>
+     */
+    public static function options(): array
+    {
+        return array_map(
+            static fn (self $role): array => [
+                'value' => $role->value,
+                'label' => $role->label(),
+                'privileged' => $role->isPrivileged(),
+            ],
+            self::cases(),
+        );
+    }
+
+    /**
+     * @return list<array{value: string, label: string, privileged: bool}>
+     */
+    public static function assignableFor(User $actor): array
+    {
+        if ($actor->isSuperAdmin()) {
+            return self::options();
+        }
+
+        if ($actor->isAdmin()) {
+            return array_values(array_filter(
+                self::options(),
+                static fn (array $option): bool => ! $option['privileged'],
+            ));
+        }
+
+        return [];
+    }
+}

@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Password;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PasswordResetLinkController extends Controller
+{
+    /**
+     * Display the password reset link request view.
+     */
+    public function create(): Response
+    {
+        return Inertia::render('Auth/ForgotPassword', [
+            'status' => session('status'),
+        ]);
+    }
+
+    /**
+     * Handle an incoming password reset link request.
+     */
+    public function store(ForgotPasswordRequest $request): RedirectResponse
+    {
+        Password::sendResetLink([...$request->only('email'), 'is_active' => true]);
+
+        // Return the same neutral message for RESET_LINK_SENT, INVALID_USER, and RESET_THROTTLED to prevent user enumeration.
+        return back()->with('status', __('If an account exists for that email address, a password reset link has been sent.'));
+    }
+}
