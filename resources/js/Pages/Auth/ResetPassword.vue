@@ -3,7 +3,7 @@ import { Head, useForm } from '@inertiajs/vue3';
 import AuthLayout from '@/Layouts/AuthLayout.vue';
 import PasswordInput from '@/Components/Auth/PasswordInput.vue';
 import PrimaryButton from '@/Components/Auth/PrimaryButton.vue';
-import TextInput from '@/Components/Auth/TextInput.vue';
+import StatusBanner from '@/Components/Auth/StatusBanner.vue';
 import { routes } from '@/lib/routes';
 
 interface Props {
@@ -19,6 +19,13 @@ const form = useForm({
     password: '',
     password_confirmation: '',
 });
+
+function handlePasswordConfirmationInput(): void {
+    form.clearErrors('password_confirmation');
+    if (form.password === form.password_confirmation) {
+        form.clearErrors('password');
+    }
+}
 
 function submit(): void {
     form.post(routes.passwordUpdate, {
@@ -36,33 +43,14 @@ function submit(): void {
         title="Reset Password"
         subtitle="Choose a new password for your Desqoo Olympus account."
     >
-        <form class="space-y-4" novalidate @submit.prevent="submit">
-            <TextInput
-                id="email"
-                v-model="form.email"
-                label="Email Address"
-                type="email"
-                autocomplete="email"
-                required
-                :error="form.errors.email"
-            >
-                <template #icon>
-                    <svg
-                        class="h-4 w-4"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                        aria-hidden="true"
-                    >
-                        <path
-                            d="M3 4a2 2 0 00-2 2v1.161l8.441 4.221a1.25 1.25 0 001.118 0L19 7.162V6a2 2 0 00-2-2H3z"
-                        />
-                        <path
-                            d="M19 8.839l-7.77 3.885a2.75 2.75 0 01-2.46 0L1 8.839V14a2 2 0 002 2h14a2 2 0 002-2V8.839z"
-                        />
-                    </svg>
-                </template>
-            </TextInput>
+        <StatusBanner
+            v-if="form.errors.email || form.errors.token"
+            variant="error"
+            :message="form.errors.email || form.errors.token || ''"
+            class="mb-5"
+        />
 
+        <form class="space-y-4" novalidate @submit.prevent="submit">
             <PasswordInput
                 id="password"
                 v-model="form.password"
@@ -71,6 +59,7 @@ function submit(): void {
                 placeholder="Minimum 8 characters"
                 required
                 :error="form.errors.password"
+                @update:model-value="form.clearErrors('password')"
             />
 
             <PasswordInput
@@ -81,6 +70,7 @@ function submit(): void {
                 placeholder="Re-enter new password"
                 required
                 :error="form.errors.password_confirmation"
+                @update:model-value="handlePasswordConfirmationInput"
             />
 
             <div class="pt-2">

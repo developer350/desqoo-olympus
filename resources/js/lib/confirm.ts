@@ -71,3 +71,10 @@ export function showErrorToast(message: string): void {
         titleText: message,
     });
 }
+
+export function showWarningToast(message: string): void {
+    void Toast.fire({
+        icon: 'warning',
+        titleText: message,
+    });
+}

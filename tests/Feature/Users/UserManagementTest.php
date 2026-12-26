@@ -1,11 +1,14 @@
 <?php
 
 use App\Enums\UserRole;
+use App\Mail\UserActivatedMail;
+use App\Mail\UserDeactivatedMail;
 use App\Models\User;
 use App\Notifications\SpartaResetPasswordNotification;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
@@ -473,4 +476,232 @@ test('own account restrictions return 403 for edit, delete, send reset link, and
         ->assertForbidden();
 
     Notification::assertNothingSent();
+});
+
+test('deactivating an active user sends UserDeactivatedMail and non-deactivating updates do not', function () {
+    Mail::fake();
+
+    $superAdmin = User::factory()->superAdmin()->create();
+    $activeUser = User::factory()->create([
+        'name' => 'Active Operator',
+        'email' => 'active-op@desqoosparta.local',
+        'role' => UserRole::Operator,
+        'is_active' => true,
+    ]);
+    $inactiveUser = User::factory()->create([
+        'name' => 'Inactive Viewer',
+        'email' => 'inactive-viewer@desqoosparta.local',
+        'role' => UserRole::Viewer,
+        'is_active' => false,
+    ]);
+
+    // 1. Updating non-status fields on an active user does NOT send deactivation email
+    $this->actingAs($superAdmin)
+        ->put(route('users.update', $activeUser), [
+            'name' => 'Updated Active Operator',
+            'email' => $activeUser->email,
+            'role' => UserRole::Supervisor->value,
+            'is_active' => true,
+        ])
+        ->assertRedirect();
+
+    Mail::assertNotSent(UserDeactivatedMail::class);
+
+    // 2. Updating an already-inactive user does NOT send deactivation email
+    $this->actingAs($superAdmin)
+        ->put(route('users.update', $inactiveUser), [
+            'name' => 'Updated Inactive Viewer',
+            'email' => $inactiveUser->email,
+            'role' => UserRole::Viewer->value,
+            'is_active' => false,
+        ])
+        ->assertRedirect();
+
+    Mail::assertNotSent(UserDeactivatedMail::class);
+
+    // 3. Activating (reactivating) an inactive user does NOT send deactivation email
+    $this->actingAs($superAdmin)
+        ->patch(route('users.update', $inactiveUser), ['is_active' => true])
+        ->assertRedirect();
+
+    Mail::assertNotSent(UserDeactivatedMail::class);
+
+    // 4. Deactivating an active user via status toggle DOES send UserDeactivatedMail
+    $this->actingAs($superAdmin)
+        ->patch(route('users.update', $activeUser), ['is_active' => false])
+        ->assertRedirect();
+
+    Mail::assertSent(UserDeactivatedMail::class, function (UserDeactivatedMail $mail) use ($activeUser): bool {
+        return $mail->hasTo($activeUser->email)
+            && $mail->user->is($activeUser)
+            && $mail->user->is_active === false;
+    });
+    Mail::assertSent(UserDeactivatedMail::class, 1);
+
+    // 5. Deactivating an active user via full update DOES send UserDeactivatedMail
+    $secondActiveUser = User::factory()->create([
+        'name' => 'Second Active User',
+        'email' => 'second-active@desqoosparta.local',
+        'role' => UserRole::Operator,
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($superAdmin)
+        ->put(route('users.update', $secondActiveUser), [
+            'name' => 'Second Active User',
+            'email' => $secondActiveUser->email,
+            'role' => UserRole::Operator->value,
+            'is_active' => false,
+        ])
+        ->assertRedirect();
+
+    Mail::assertSent(UserDeactivatedMail::class, function (UserDeactivatedMail $mail) use ($secondActiveUser): bool {
+        return $mail->hasTo($secondActiveUser->email)
+            && $mail->user->is($secondActiveUser);
+    });
+    Mail::assertSent(UserDeactivatedMail::class, 2);
+});
+
+test('UserDeactivatedMail renders cleanly with branding, embedded logo, and user details', function () {
+    $user = User::factory()->create([
+        'name' => 'Alex Mercer',
+        'email' => 'alex@desqoosparta.local',
+        'is_active' => false,
+    ]);
+
+    $mailable = new UserDeactivatedMail($user);
+
+    $mailable->assertHasSubject('Desqoo Olympus — Account Deactivated');
+    $mailable->assertSeeInHtml('Desqoo Olympus');
+    $mailable->assertSeeInHtml('PRODUCTION MANAGEMENT');
+    $mailable->assertSeeInHtml('Hello Alex Mercer,');
+    $mailable->assertSeeInHtml('alex@desqoosparta.local');
+    $mailable->assertSeeInHtml('deactivated by an administrator');
+    $mailable->assertSeeInHtml('alt="Desqoo Olympus Logo"', false);
+    $mailable->assertSeeInHtml('data:image/png;base64,', false);
+    expect(file_exists(public_path('images/desqoo-olympus-logo.png')))->toBeTrue();
+});
+
+test('activating an inactive user sends UserActivatedMail and non-activating updates or deactivations do not', function () {
+    Mail::fake();
+
+    $superAdmin = User::factory()->superAdmin()->create();
+    $activeUser = User::factory()->create([
+        'name' => 'Active Operator',
+        'email' => 'active-op-act@desqoosparta.local',
+        'role' => UserRole::Operator,
+        'is_active' => true,
+    ]);
+    $inactiveUser = User::factory()->create([
+        'name' => 'Inactive Viewer',
+        'email' => 'inactive-viewer-act@desqoosparta.local',
+        'role' => UserRole::Viewer,
+        'is_active' => false,
+    ]);
+
+    // 1. Updating an already-active user does NOT send UserActivatedMail
+    $this->actingAs($superAdmin)
+        ->put(route('users.update', $activeUser), [
+            'name' => 'Updated Active Operator',
+            'email' => $activeUser->email,
+            'role' => UserRole::Supervisor->value,
+            'is_active' => true,
+        ])
+        ->assertRedirect();
+
+    Mail::assertNotSent(UserActivatedMail::class);
+
+    // 2. Deactivating an active user does NOT send UserActivatedMail
+    $this->actingAs($superAdmin)
+        ->patch(route('users.update', $activeUser), ['is_active' => false])
+        ->assertRedirect();
+
+    Mail::assertNotSent(UserActivatedMail::class);
+
+    // 3. Updating an inactive user while keeping is_active=false does NOT send UserActivatedMail
+    $this->actingAs($superAdmin)
+        ->put(route('users.update', $inactiveUser), [
+            'name' => 'Still Inactive Viewer',
+            'email' => $inactiveUser->email,
+            'role' => UserRole::Viewer->value,
+            'is_active' => false,
+        ])
+        ->assertRedirect();
+
+    Mail::assertNotSent(UserActivatedMail::class);
+
+    // 4. Activating an inactive user via status toggle DOES send UserActivatedMail
+    $this->actingAs($superAdmin)
+        ->patch(route('users.update', $inactiveUser), ['is_active' => true])
+        ->assertRedirect();
+
+    Mail::assertSent(UserActivatedMail::class, function (UserActivatedMail $mail) use ($inactiveUser): bool {
+        return $mail->hasTo($inactiveUser->email)
+            && $mail->user->is($inactiveUser)
+            && $mail->user->is_active === true;
+    });
+    Mail::assertSent(UserActivatedMail::class, 1);
+
+    // 5. Activating another inactive user via full update DOES send UserActivatedMail
+    $secondInactiveUser = User::factory()->create([
+        'name' => 'Second Inactive User',
+        'email' => 'second-inactive@desqoosparta.local',
+        'role' => UserRole::Operator,
+        'is_active' => false,
+    ]);
+
+    $this->actingAs($superAdmin)
+        ->put(route('users.update', $secondInactiveUser), [
+            'name' => 'Second Inactive User',
+            'email' => $secondInactiveUser->email,
+            'role' => UserRole::Operator->value,
+            'is_active' => true,
+        ])
+        ->assertRedirect();
+
+    Mail::assertSent(UserActivatedMail::class, function (UserActivatedMail $mail) use ($secondInactiveUser): bool {
+        return $mail->hasTo($secondInactiveUser->email)
+            && $mail->user->is($secondInactiveUser);
+    });
+    Mail::assertSent(UserActivatedMail::class, 2);
+
+    // 6. Mail transport failure does not fail the HTTP response or roll back activation
+    $thirdInactiveUser = User::factory()->create([
+        'name' => 'Third Inactive User',
+        'email' => 'third-inactive@desqoosparta.local',
+        'role' => UserRole::Operator,
+        'is_active' => false,
+    ]);
+    Mail::shouldReceive('to')->andThrow(new RuntimeException('SMTP connection refused'));
+
+    $this->actingAs($superAdmin)
+        ->patch(route('users.update', $thirdInactiveUser), ['is_active' => true])
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($thirdInactiveUser->fresh()->is_active)->toBeTrue();
+});
+
+test('UserActivatedMail renders cleanly with branding, embedded logo, user details, and sign-off', function () {
+    $user = User::factory()->create([
+        'name' => 'Alex Mercer',
+        'email' => 'alex@desqoosparta.local',
+        'is_active' => true,
+    ]);
+
+    $mailable = new UserActivatedMail($user);
+
+    $mailable->assertHasSubject('Desqoo Olympus — Account Activated');
+    $mailable->assertSeeInHtml('Desqoo Olympus');
+    $mailable->assertSeeInHtml('PRODUCTION MANAGEMENT');
+    $mailable->assertSeeInHtml('Hello Alex Mercer,');
+    $mailable->assertSeeInHtml('alex@desqoosparta.local');
+    $mailable->assertSeeInHtml('activated by an administrator');
+    $mailable->assertSeeInHtml(rtrim((string) config('app.url'), '/').'/login', false);
+    $mailable->assertSeeInHtml('Sign In');
+    $mailable->assertSeeInHtml('Regards,');
+    $mailable->assertSeeInHtml('Desqoo Olympus Team');
+    $mailable->assertSeeInHtml('alt="Desqoo Olympus Logo"', false);
+    $mailable->assertSeeInHtml('data:image/png;base64,', false);
+    expect(file_exists(public_path('images/desqoo-olympus-logo.png')))->toBeTrue();
 });

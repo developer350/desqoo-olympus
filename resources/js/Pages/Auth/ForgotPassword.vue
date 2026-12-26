@@ -46,6 +46,7 @@ function submit(): void {
                 required
                 autofocus
                 :error="form.errors.email"
+                @update:model-value="form.clearErrors('email')"
             >
                 <template #icon>
                     <svg

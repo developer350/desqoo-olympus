@@ -1,5 +1,11 @@
 export type UserStatus = 'active' | 'inactive';
 
+export type UserBulkAction =
+    | 'activate'
+    | 'deactivate'
+    | 'send_reset_link'
+    | 'delete';
+
 export type UserSortableColumn =
     | 'name'
     | 'email'

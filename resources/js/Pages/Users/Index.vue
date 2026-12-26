@@ -15,7 +15,7 @@ import UserFormModal from '@/Components/Users/UserFormModal.vue';
 import UserTable from '@/Components/Users/UserTable.vue';
 import { useUsers } from '@/Composables/useUsers';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { showErrorToast, showSuccessToast } from '@/lib/confirm';
+import { showErrorToast, showSuccessToast, showWarningToast } from '@/lib/confirm';
 import { routes } from '@/lib/routes';
 import type { BreadcrumbItem } from '@/types/navigation';
 import type {
@@ -55,6 +55,8 @@ const {
     perPage,
     isLoading,
     processingUserId,
+    isBulkProcessing,
+    activeBulkAction,
     selectedIds,
     allCurrentPageSelected,
     someCurrentPageSelected,
@@ -77,6 +79,7 @@ const {
     handleToggleStatus,
     handleDeleteUser,
     handleSendResetLink,
+    handleBulkAction,
 } = useUsers(toRef(props, 'users'), toRef(props, 'filters'));
 
 watch(
@@ -84,6 +87,8 @@ watch(
     (flash) => {
         if (flash?.success) {
             showSuccessToast(flash.success);
+        } else if (flash?.warning) {
+            showWarningToast(flash.warning);
         } else if (flash?.error) {
             showErrorToast(flash.error);
         }
@@ -181,6 +186,8 @@ watch(
                 :direction="direction"
                 :is-loading="isLoading"
                 :processing-user-id="processingUserId"
+                :is-bulk-processing="isBulkProcessing"
+                :active-bulk-action="activeBulkAction"
                 :selected-ids="selectedIds"
                 :all-selected="allCurrentPageSelected"
                 :some-selected="someCurrentPageSelected"
@@ -189,6 +196,7 @@ watch(
                 @toggle-select-all="toggleSelectAll"
                 @toggle-select-row="toggleRowSelection"
                 @clear-selection="clearSelection"
+                @bulk-action="handleBulkAction"
                 @go-to-page="goToPage"
                 @reset-filters="resetFilters"
                 @edit="openEditModal"

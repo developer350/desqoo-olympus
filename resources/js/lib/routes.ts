@@ -7,5 +7,6 @@ export const routes = {
     passwordUpdate: '/reset-password',
     dashboard: '/dashboard',
     users: '/users',
+    usersBulk: '/users/bulk',
     logout: '/logout',
 } as const;
