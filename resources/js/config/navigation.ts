@@ -124,8 +124,61 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                 id: 'masters',
                 label: 'Masters',
                 icon: 'masters',
-                implemented: false,
-                badge: 'Soon',
+                implemented: 'group',
+                matchPrefix: '/masters',
+                children: [
+                    {
+                        id: 'item-category-master',
+                        label: 'Item Category Master',
+                        icon: 'masters',
+                        implemented: true,
+                        route: routes.itemCategories,
+                        matchPrefix: '/masters/item-categories',
+                        requiredPermission: 'item_categories.view',
+                    },
+                    {
+                        id: 'item-master',
+                        label: 'Item Master',
+                        icon: 'masters',
+                        implemented: false,
+                        badge: 'Soon',
+                    },
+                    {
+                        id: 'unit-of-measurement',
+                        label: 'Unit of Measurement',
+                        icon: 'masters',
+                        implemented: false,
+                        badge: 'Soon',
+                    },
+                    {
+                        id: 'warehouse-master',
+                        label: 'Warehouse / Store Master',
+                        icon: 'masters',
+                        implemented: false,
+                        badge: 'Soon',
+                    },
+                    {
+                        id: 'machine-master',
+                        label: 'Machine Master',
+                        icon: 'masters',
+                        implemented: false,
+                        badge: 'Soon',
+                    },
+                    {
+                        id: 'shift-master',
+                        label: 'Shift Master',
+                        icon: 'masters',
+                        implemented: false,
+                        badge: 'Soon',
+                    },
+                    {
+                        id: 'vendor-master',
+                        label: 'Vendor / Supplier Master',
+                        icon: 'masters',
+                        implemented: false,
+                        badge: 'Soon',
+                    },
+                ],
             },
             {
                 id: 'machine-maintenance',
@@ -158,6 +211,12 @@ export function isNavigationItemActive(
     item: NavigationItem,
     currentUrl: string
 ): boolean {
+    if (item.implemented === 'group') {
+        return item.children.some((child) =>
+            isNavigationItemActive(child, currentUrl)
+        );
+    }
+
     if (!item.implemented) {
         return false;
     }

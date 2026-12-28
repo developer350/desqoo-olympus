@@ -40,6 +40,19 @@ class SecurityHeaders
 
     private function isSensitiveAuthRoute(Request $request): bool
     {
-        return $request->is('login', 'logout', 'forgot-password', 'reset-password', 'reset-password/*', 'dashboard', 'users', 'users/*');
+        return $request->is(
+            'login',
+            'logout',
+            'forgot-password',
+            'reset-password',
+            'reset-password/*',
+            'dashboard',
+            'users',
+            'users/*',
+            'masters',
+            'masters/*',
+            'api/item-categories',
+            'api/item-categories/*',
+        );
     }
 }

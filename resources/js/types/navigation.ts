@@ -23,6 +23,7 @@ export interface ImplementedNavigationItem {
     route: string;
     matchPrefix?: string;
     requiredPermission?: string;
+    children?: NavigationItem[];
 }
 
 export interface PlaceholderNavigationItem {
@@ -32,11 +33,23 @@ export interface PlaceholderNavigationItem {
     implemented: false;
     badge?: string;
     requiredPermission?: string;
+    children?: NavigationItem[];
+}
+
+export interface GroupNavigationItem {
+    id: string;
+    label: string;
+    icon: NavIconKey;
+    implemented: 'group';
+    matchPrefix?: string;
+    requiredPermission?: string;
+    children: NavigationItem[];
 }
 
 export type NavigationItem =
     | ImplementedNavigationItem
-    | PlaceholderNavigationItem;
+    | PlaceholderNavigationItem
+    | GroupNavigationItem;
 
 export interface NavigationGroup {
     id: string;
