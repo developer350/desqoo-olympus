@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\ItemCategory;
 use App\Models\User;
+use App\Policies\ItemCategoryPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -29,6 +31,23 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(ItemCategory::class, ItemCategoryPolicy::class);
+
+        RateLimiter::for('item-category-import', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(5)->by($key);
+        });
+
+        RateLimiter::for('item-category-export', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(15)->by($key);
+        });
 
         RateLimiter::for('admin-reset-link', function (Request $request) {
             $key = $request->user() !== null

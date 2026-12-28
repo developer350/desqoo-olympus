@@ -34,5 +34,7 @@ class DatabaseSeeder extends Seeder
             'is_system' => true,
             'deleted_at' => null,
         ])->save();
+
+        $this->call(ItemCategorySeeder::class);
     }
 }

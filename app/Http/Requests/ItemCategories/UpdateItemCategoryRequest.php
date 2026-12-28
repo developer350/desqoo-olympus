@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Requests\ItemCategories;
+
+use App\Enums\ItemType;
+use App\Models\ItemCategory;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdateItemCategoryRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        /** @var ItemCategory|null $category */
+        $category = $this->route('itemCategory');
+
+        return $category !== null && ($this->user()?->can('update', $category) ?? false);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('category_name') && is_string($this->input('category_name'))) {
+            $this->merge(['category_name' => trim($this->input('category_name'))]);
+        }
+
+        if ($this->input('parent_id') === '' || $this->input('parent_id') === 'null') {
+            $this->merge(['parent_id' => null]);
+        }
+
+        if ($this->input('default_item_type') === '') {
+            $this->merge(['default_item_type' => null]);
+        }
+
+        if ($this->input('default_unit_id') === '') {
+            $this->merge(['default_unit_id' => null]);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'category_name' => ['required', 'string', 'max:150'],
+            'parent_id' => ['nullable', 'integer', Rule::exists('item_categories', 'id')->whereNull('deleted_at')],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'category_image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1,max_width=2048,max_height=2048'],
+            'remove_image' => ['sometimes', 'boolean'],
+            'default_item_type' => ['nullable', 'string', Rule::in(ItemType::values())],
+            'default_unit_id' => ['nullable', 'integer', 'min:1'],
+            'track_inventory' => ['sometimes', 'boolean'],
+            'allow_batch_tracking' => ['sometimes', 'boolean'],
+            'allow_serial_tracking' => ['sometimes', 'boolean'],
+            'allow_variants' => ['sometimes', 'boolean'],
+            'display_order' => ['nullable', 'integer', 'min:0', 'max:999999'],
+            'remarks' => ['nullable', 'string', 'max:2000'],
+            'status' => ['sometimes', 'string', Rule::in(['active', 'inactive'])],
+        ];
+    }
+}

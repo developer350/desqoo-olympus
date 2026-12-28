@@ -20,11 +20,20 @@ const page = usePage();
 const permissions = computed(() => page.props.auth.user?.permissions ?? []);
 
 const visibleItems = computed(() =>
-    props.group.items.filter(
-        (item) =>
-            !item.requiredPermission ||
-            permissions.value.includes(item.requiredPermission)
-    )
+    props.group.items.filter((item) => {
+        if (item.requiredPermission && !permissions.value.includes(item.requiredPermission)) {
+            return false;
+        }
+        if (item.implemented === 'group') {
+            return item.children.some(
+                (child) =>
+                    !child.requiredPermission ||
+                    permissions.value.includes(child.requiredPermission)
+            );
+        }
+
+        return true;
+    })
 );
 </script>
 

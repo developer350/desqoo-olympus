@@ -49,6 +49,13 @@ enum UserRole: string
                 'users.toggle_status',
                 'users.send_reset_link',
                 'users.assign_privileged_roles',
+                'item_categories.view',
+                'item_categories.create',
+                'item_categories.update',
+                'item_categories.delete',
+                'item_categories.toggle_status',
+                'item_categories.import',
+                'item_categories.export',
             ],
             self::Admin => [
                 'users.view',
@@ -57,11 +64,29 @@ enum UserRole: string
                 'users.delete',
                 'users.toggle_status',
                 'users.send_reset_link',
+                'item_categories.view',
+                'item_categories.create',
+                'item_categories.update',
+                'item_categories.delete',
+                'item_categories.toggle_status',
+                'item_categories.import',
+                'item_categories.export',
             ],
-            self::ProductionManager,
-            self::Supervisor,
+            self::ProductionManager => [
+                'item_categories.view',
+                'item_categories.create',
+                'item_categories.update',
+                'item_categories.toggle_status',
+                'item_categories.export',
+            ],
+            self::Supervisor => [
+                'item_categories.view',
+                'item_categories.export',
+            ],
             self::Operator,
-            self::Viewer => [],
+            self::Viewer => [
+                'item_categories.view',
+            ],
         };
     }
 
