@@ -72,6 +72,14 @@ class ItemCategory extends Model
     }
 
     /**
+     * @return BelongsTo<Unit, $this>
+     */
+    public function defaultUnit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class, 'default_unit_id');
+    }
+
+    /**
      * @return HasMany<ItemCategory, $this>
      */
     public function children(): HasMany

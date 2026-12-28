@@ -4,6 +4,7 @@ namespace App\Http\Requests\ItemCategories;
 
 use App\Enums\ItemType;
 use App\Models\ItemCategory;
+use App\Models\Unit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -48,7 +49,25 @@ class UpdateItemCategoryRequest extends FormRequest
             'category_image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1,max_width=2048,max_height=2048'],
             'remove_image' => ['sometimes', 'boolean'],
             'default_item_type' => ['nullable', 'string', Rule::in(ItemType::values())],
-            'default_unit_id' => ['nullable', 'integer', 'min:1'],
+            'default_unit_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('units', 'id'),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value === null) {
+                        return;
+                    }
+                    /** @var ItemCategory|null $category */
+                    $category = $this->route('itemCategory');
+                    if ($category !== null && (int) $value === (int) $category->default_unit_id) {
+                        return;
+                    }
+                    $unit = Unit::query()->find((int) $value);
+                    if ($unit !== null && ! $unit->isActive()) {
+                        $fail('The selected default unit must be active.');
+                    }
+                },
+            ],
             'track_inventory' => ['sometimes', 'boolean'],
             'allow_batch_tracking' => ['sometimes', 'boolean'],
             'allow_serial_tracking' => ['sometimes', 'boolean'],

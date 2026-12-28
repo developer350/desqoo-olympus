@@ -52,7 +52,7 @@ class NativeSpreadsheetReader
             $rows = [];
             $firstLine = true;
 
-            while (($data = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+            while (($data = fgetcsv($handle, 65536, ',', '"', '')) !== false) {
                 if ($firstLine) {
                     $firstLine = false;
                     if (isset($data[0])) {
@@ -272,6 +272,7 @@ class NativeSpreadsheetReader
             $inInlineStr = false;
             $inText = false;
             $cellValue = '';
+            $totalExpandedBytes = 0;
 
             while ($reader->read()) {
                 if ($reader->nodeType === XMLReader::DOC_TYPE) {
@@ -329,8 +330,14 @@ class NativeSpreadsheetReader
                         }
 
                         $resolved = trim($resolved);
-                        if (strlen($resolved) > self::MAX_CELL_BYTES) {
+                        $cellBytes = strlen($resolved);
+                        if ($cellBytes > self::MAX_CELL_BYTES) {
                             throw new RuntimeException('XLSX cell exceeds maximum allowed byte length.');
+                        }
+
+                        $totalExpandedBytes += $cellBytes;
+                        if ($totalExpandedBytes > self::MAX_UNCOMPRESSED_BYTES) {
+                            throw new RuntimeException('XLSX worksheet expanded cell content exceeds maximum allowed size.');
                         }
 
                         $currentRow[$currentColIndex] = $resolved;

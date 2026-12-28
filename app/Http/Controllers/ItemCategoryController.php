@@ -42,7 +42,7 @@ class ItemCategoryController extends Controller
         $filters = $this->importExportService->extractFilters($request, true);
 
         $query = ItemCategory::query()
-            ->with(['parent', 'creator', 'updater'])
+            ->with(['parent', 'defaultUnit', 'creator', 'updater'])
             ->withCount(['children', 'activeChildren']);
 
         $this->importExportService->applyFilters($query, $filters);
@@ -130,7 +130,7 @@ class ItemCategoryController extends Controller
             Inertia::encryptHistory();
         }
 
-        $itemCategory->load(['parent', 'creator', 'updater', 'children' => fn ($q) => $q->withCount('children')])
+        $itemCategory->load(['parent', 'defaultUnit', 'creator', 'updater', 'children' => fn ($q) => $q->withCount('children')])
             ->loadCount(['children', 'activeChildren']);
 
         $actor = $request->user();
@@ -155,14 +155,14 @@ class ItemCategoryController extends Controller
             Inertia::encryptHistory();
         }
 
-        $itemCategory->load(['parent', 'creator', 'updater'])
+        $itemCategory->load(['parent', 'defaultUnit', 'creator', 'updater'])
             ->loadCount(['children', 'activeChildren']);
 
         return Inertia::render('Masters/ItemCategories/Edit', [
             'category' => (new ItemCategoryResource($itemCategory))->resolve($request),
             'parentOptions' => $this->categoryService->getAvailableParents($itemCategory->id),
             'itemTypes' => ItemType::options(),
-            'unitOptions' => $this->categoryService->getAvailableUnits(),
+            'unitOptions' => $this->categoryService->getAvailableUnits($itemCategory->default_unit_id),
         ]);
     }
 

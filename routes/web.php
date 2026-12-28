@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\ItemCategoryApiController;
+use App\Http\Controllers\Api\UnitApiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemCategoryController;
+use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -120,6 +122,90 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('children');
         Route::patch('/{itemCategory}/status', [ItemCategoryApiController::class, 'toggleStatus'])
             ->whereNumber('itemCategory')
+            ->name('toggle-status');
+    });
+
+    Route::prefix('masters/units')->name('masters.units.')->group(function () {
+        Route::get('/', [UnitController::class, 'index'])->name('index');
+        Route::get('/create', [UnitController::class, 'create'])->name('create');
+        Route::post('/', [UnitController::class, 'store'])->name('store');
+        Route::post('/bulk', [UnitController::class, 'bulk'])
+            ->middleware('throttle:unit-bulk')
+            ->name('bulk');
+        Route::get('/check-code', [UnitController::class, 'checkCode'])
+            ->middleware('throttle:unit-check')
+            ->name('check-code');
+        Route::get('/check-symbol', [UnitController::class, 'checkSymbol'])
+            ->middleware('throttle:unit-check')
+            ->name('check-symbol');
+        Route::get('/export', [UnitController::class, 'export'])
+            ->middleware('throttle:unit-export')
+            ->name('export');
+        Route::get('/import/template', [UnitController::class, 'importTemplate'])
+            ->middleware('throttle:unit-export')
+            ->name('import.template');
+        Route::post('/import/preview', [UnitController::class, 'importPreview'])
+            ->middleware('throttle:unit-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [UnitController::class, 'importConfirm'])
+            ->middleware('throttle:unit-import')
+            ->name('import.confirm');
+        Route::get('/{unit}', [UnitController::class, 'show'])
+            ->whereNumber('unit')
+            ->name('show');
+        Route::get('/{unit}/edit', [UnitController::class, 'edit'])
+            ->whereNumber('unit')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{unit}', [UnitController::class, 'update'])
+            ->whereNumber('unit')
+            ->name('update');
+        Route::delete('/{unit}', [UnitController::class, 'destroy'])
+            ->whereNumber('unit')
+            ->name('destroy');
+        Route::patch('/{unit}/status', [UnitController::class, 'toggleStatus'])
+            ->whereNumber('unit')
+            ->name('toggle-status');
+    });
+
+    Route::prefix('api/units')->name('api.units.')->group(function () {
+        Route::get('/', [UnitApiController::class, 'index'])->name('index');
+        Route::post('/', [UnitApiController::class, 'store'])
+            ->middleware('throttle:unit-write')
+            ->name('store');
+        Route::post('/bulk', [UnitApiController::class, 'bulk'])
+            ->middleware('throttle:unit-bulk')
+            ->name('bulk');
+        Route::get('/options', [UnitApiController::class, 'options'])->name('options');
+        Route::get('/base-units', [UnitApiController::class, 'baseUnits'])->name('base-units');
+        Route::post('/convert', [UnitApiController::class, 'convert'])
+            ->middleware('throttle:unit-convert')
+            ->name('convert');
+        Route::get('/export', [UnitApiController::class, 'export'])
+            ->middleware('throttle:unit-export')
+            ->name('export');
+        Route::get('/import/template', [UnitApiController::class, 'importTemplate'])
+            ->middleware('throttle:unit-export')
+            ->name('import.template');
+        Route::post('/import/preview', [UnitApiController::class, 'importPreview'])
+            ->middleware('throttle:unit-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [UnitApiController::class, 'importConfirm'])
+            ->middleware('throttle:unit-import')
+            ->name('import.confirm');
+        Route::get('/{unit}', [UnitApiController::class, 'show'])
+            ->whereNumber('unit')
+            ->name('show');
+        Route::match(['put', 'patch'], '/{unit}', [UnitApiController::class, 'update'])
+            ->whereNumber('unit')
+            ->middleware('throttle:unit-write')
+            ->name('update');
+        Route::delete('/{unit}', [UnitApiController::class, 'destroy'])
+            ->whereNumber('unit')
+            ->middleware('throttle:unit-write')
+            ->name('destroy');
+        Route::patch('/{unit}/status', [UnitApiController::class, 'toggleStatus'])
+            ->whereNumber('unit')
+            ->middleware('throttle:unit-write')
             ->name('toggle-status');
     });
 

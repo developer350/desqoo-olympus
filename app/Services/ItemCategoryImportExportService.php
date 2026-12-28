@@ -670,7 +670,7 @@ class ItemCategoryImportExportService
             || $filters['status'] !== 'all';
 
         $all = ItemCategory::query()
-            ->with(['parent', 'creator', 'updater'])
+            ->with(['parent', 'defaultUnit', 'creator', 'updater'])
             ->withCount(['children', 'activeChildren'])
             ->orderBy('display_order')
             ->orderBy('category_name')

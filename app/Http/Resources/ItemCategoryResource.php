@@ -41,6 +41,13 @@ class ItemCategoryResource extends JsonResource
             'default_item_type' => $this->default_item_type?->value,
             'default_item_type_label' => $this->default_item_type?->label(),
             'default_unit_id' => $this->default_unit_id,
+            'default_unit' => $this->whenLoaded('defaultUnit', fn (): ?array => $this->defaultUnit !== null ? [
+                'id' => $this->defaultUnit->id,
+                'unit_code' => $this->defaultUnit->unit_code,
+                'unit_name' => $this->defaultUnit->unit_name,
+                'unit_symbol' => $this->defaultUnit->unit_symbol,
+                'status' => $this->defaultUnit->status,
+            ] : null),
             'track_inventory' => (bool) $this->track_inventory,
             'allow_batch_tracking' => (bool) $this->allow_batch_tracking,
             'allow_serial_tracking' => (bool) $this->allow_serial_tracking,

@@ -19,6 +19,17 @@ export interface UnitOption {
     id: number;
     name: string;
     code?: string | null;
+    unit_symbol?: string | null;
+    category_name?: string | null;
+    status?: CategoryStatus;
+}
+
+export interface DefaultUnitSummary {
+    id: number;
+    unit_code: string;
+    unit_name: string;
+    unit_symbol: string;
+    status: CategoryStatus;
 }
 
 export interface ItemCategorySummary {
@@ -60,6 +71,7 @@ export interface ItemCategoryRecord {
     default_item_type: string | null;
     default_item_type_label: string | null;
     default_unit_id: number | null;
+    default_unit?: DefaultUnitSummary | null;
     track_inventory: boolean;
     allow_batch_tracking: boolean;
     allow_serial_tracking: boolean;

@@ -77,6 +77,16 @@ const breadcrumbs: BreadcrumbItem[] = [
                                 <dd class="mt-1 text-slate-900">{{ category.default_item_type_label ?? '—' }}</dd>
                             </div>
                             <div>
+                                <dt class="text-xs font-semibold text-slate-500 uppercase">Default Unit</dt>
+                                <dd class="mt-1 text-slate-900">
+                                    {{
+                                        category.default_unit
+                                            ? `${category.default_unit.unit_name} (${category.default_unit.unit_symbol})`
+                                            : '—'
+                                    }}
+                                </dd>
+                            </div>
+                            <div>
                                 <dt class="text-xs font-semibold text-slate-500 uppercase">Display Order</dt>
                                 <dd class="mt-1 text-slate-900">{{ category.display_order }}</dd>
                             </div>

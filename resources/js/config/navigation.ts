@@ -147,8 +147,10 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                         id: 'unit-of-measurement',
                         label: 'Unit of Measurement',
                         icon: 'masters',
-                        implemented: false,
-                        badge: 'Soon',
+                        implemented: true,
+                        route: routes.units,
+                        matchPrefix: '/masters/units',
+                        requiredPermission: 'units.view',
                     },
                     {
                         id: 'warehouse-master',

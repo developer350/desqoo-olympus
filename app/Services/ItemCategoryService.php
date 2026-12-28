@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ItemCategoryBulkAction;
 use App\Models\ItemCategory;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -160,6 +161,16 @@ class ItemCategoryService
 
                 $this->assertValidAndUniqueCode($code);
 
+                $defaultUnitId = isset($data['default_unit_id']) && $data['default_unit_id'] !== '' ? (int) $data['default_unit_id'] : null;
+                if ($defaultUnitId !== null) {
+                    $defaultUnit = Unit::query()->whereKey($defaultUnitId)->lockForUpdate()->first();
+                    if ($defaultUnit === null || ! $defaultUnit->isActive()) {
+                        throw ValidationException::withMessages([
+                            'default_unit_id' => 'The selected default unit must be active.',
+                        ]);
+                    }
+                }
+
                 $category = new ItemCategory([
                     'category_code' => $code,
                     'category_name' => $name,
@@ -167,7 +178,7 @@ class ItemCategoryService
                     'description' => $this->nullableTrim($data['description'] ?? null),
                     'category_image' => $uploadedPath,
                     'default_item_type' => $data['default_item_type'] ?? null ?: null,
-                    'default_unit_id' => isset($data['default_unit_id']) && $data['default_unit_id'] !== '' ? (int) $data['default_unit_id'] : null,
+                    'default_unit_id' => $defaultUnitId,
                     'track_inventory' => (bool) ($data['track_inventory'] ?? true),
                     'allow_batch_tracking' => (bool) ($data['allow_batch_tracking'] ?? false),
                     'allow_serial_tracking' => (bool) ($data['allow_serial_tracking'] ?? false),
@@ -186,7 +197,7 @@ class ItemCategoryService
 
                 $this->reconcileCodeSequence();
 
-                return $category->load(['parent', 'creator', 'updater']);
+                return $category->load(['parent', 'defaultUnit', 'creator', 'updater']);
             });
         } catch (Throwable $e) {
             if ($uploadedPath !== null) {
@@ -237,15 +248,26 @@ class ItemCategoryService
                     $newImagePath = null;
                 }
 
+                $defaultUnitId = array_key_exists('default_unit_id', $data)
+                    ? ($data['default_unit_id'] !== null && $data['default_unit_id'] !== '' ? (int) $data['default_unit_id'] : null)
+                    : $category->default_unit_id;
+
+                if ($defaultUnitId !== null && $defaultUnitId !== $category->default_unit_id) {
+                    $defaultUnit = Unit::query()->whereKey($defaultUnitId)->lockForUpdate()->first();
+                    if ($defaultUnit === null || ! $defaultUnit->isActive()) {
+                        throw ValidationException::withMessages([
+                            'default_unit_id' => 'The selected default unit must be active.',
+                        ]);
+                    }
+                }
+
                 $updatePayload = [
                     'category_name' => $name,
                     'parent_id' => $parent?->id,
                     'description' => array_key_exists('description', $data) ? $this->nullableTrim($data['description']) : $category->description,
                     'category_image' => $newImagePath,
                     'default_item_type' => array_key_exists('default_item_type', $data) ? ($data['default_item_type'] ?: null) : $category->default_item_type,
-                    'default_unit_id' => array_key_exists('default_unit_id', $data)
-                        ? ($data['default_unit_id'] !== null && $data['default_unit_id'] !== '' ? (int) $data['default_unit_id'] : null)
-                        : $category->default_unit_id,
+                    'default_unit_id' => $defaultUnitId,
                     'track_inventory' => array_key_exists('track_inventory', $data) ? (bool) $data['track_inventory'] : $category->track_inventory,
                     'allow_batch_tracking' => array_key_exists('allow_batch_tracking', $data) ? (bool) $data['allow_batch_tracking'] : $category->allow_batch_tracking,
                     'allow_serial_tracking' => array_key_exists('allow_serial_tracking', $data) ? (bool) $data['allow_serial_tracking'] : $category->allow_serial_tracking,
@@ -273,7 +295,7 @@ class ItemCategoryService
                     });
                 }
 
-                return $category->fresh(['parent', 'creator', 'updater']) ?? $category;
+                return $category->fresh(['parent', 'defaultUnit', 'creator', 'updater']) ?? $category;
             });
         } catch (Throwable $e) {
             if ($uploadedPath !== null) {
@@ -292,7 +314,7 @@ class ItemCategoryService
             'updated_by' => $actor->id,
         ])->save();
 
-        return $category->fresh(['parent', 'creator', 'updater']) ?? $category;
+        return $category->fresh(['parent', 'defaultUnit', 'creator', 'updater']) ?? $category;
     }
 
     public function delete(ItemCategory $category): void
@@ -494,35 +516,30 @@ class ItemCategoryService
     /**
      * @return list<array<string, mixed>>
      */
-    public function getAvailableUnits(): array
+    public function getAvailableUnits(?int $includeUnitId = null): array
     {
         if (! $this->hasTable('units')) {
             return [];
         }
 
-        $query = DB::table('units')->select(['id']);
-        $nameCol = $this->hasColumn('units', 'unit_name') ? 'unit_name' : ($this->hasColumn('units', 'name') ? 'name' : null);
-        $codeCol = $this->hasColumn('units', 'unit_code') ? 'unit_code' : ($this->hasColumn('units', 'code') ? 'code' : null);
+        $units = Unit::query()
+            ->where(function ($query) use ($includeUnitId): void {
+                $query->where('status', 'active');
+                if ($includeUnitId !== null) {
+                    $query->orWhere('id', $includeUnitId);
+                }
+            })
+            ->orderBy('display_order')
+            ->orderBy('unit_name')
+            ->get();
 
-        if ($nameCol === null) {
-            return [];
-        }
-
-        $query->addSelect("{$nameCol} as name");
-        if ($codeCol !== null) {
-            $query->addSelect("{$codeCol} as code");
-        }
-        if ($this->hasColumn('units', 'deleted_at')) {
-            $query->whereNull('deleted_at');
-        }
-        if ($this->hasColumn('units', 'status')) {
-            $query->where('status', 'active');
-        }
-
-        return $query->orderBy($nameCol)->get()->map(static fn ($row): array => [
-            'id' => (int) $row->id,
-            'name' => (string) $row->name,
-            'code' => isset($row->code) ? (string) $row->code : null,
+        return $units->map(static fn (Unit $unit): array => [
+            'id' => $unit->id,
+            'name' => $unit->unit_name,
+            'code' => $unit->unit_code,
+            'unit_symbol' => $unit->unit_symbol,
+            'category_name' => 'Units',
+            'status' => $unit->status,
         ])->all();
     }
 

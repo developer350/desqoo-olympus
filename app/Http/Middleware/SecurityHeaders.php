@@ -53,6 +53,10 @@ class SecurityHeaders
             'masters/*',
             'api/item-categories',
             'api/item-categories/*',
+            'api/units',
+            'api/units/*',
+            'api/unit-categories',
+            'api/unit-categories/*',
         );
     }
 }
