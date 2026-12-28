@@ -99,6 +99,16 @@ onBeforeUnmount(() => {
                                 <p class="mt-0.5 text-slate-800">{{ category.default_item_type_label ?? '—' }}</p>
                             </div>
                             <div>
+                                <span class="text-xs font-semibold text-slate-500 uppercase">Default Unit</span>
+                                <p class="mt-0.5 text-slate-800">
+                                    {{
+                                        category.default_unit
+                                            ? `${category.default_unit.unit_name} (${category.default_unit.unit_symbol})`
+                                            : '—'
+                                    }}
+                                </p>
+                            </div>
+                            <div>
                                 <span class="text-xs font-semibold text-slate-500 uppercase">Display Order</span>
                                 <p class="mt-0.5 text-slate-800">{{ category.display_order }}</p>
                             </div>

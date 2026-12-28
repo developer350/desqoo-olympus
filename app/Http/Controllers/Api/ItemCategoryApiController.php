@@ -34,7 +34,7 @@ class ItemCategoryApiController extends Controller
         $filters = $this->importExportService->extractFilters($request);
 
         $query = ItemCategory::query()
-            ->with(['parent', 'creator', 'updater'])
+            ->with(['parent', 'defaultUnit', 'creator', 'updater'])
             ->withCount(['children', 'activeChildren']);
 
         $this->importExportService->applyFilters($query, $filters);
@@ -66,7 +66,7 @@ class ItemCategoryApiController extends Controller
     {
         Gate::authorize('view', $itemCategory);
 
-        $itemCategory->load(['parent', 'creator', 'updater'])
+        $itemCategory->load(['parent', 'defaultUnit', 'creator', 'updater'])
             ->loadCount(['children', 'activeChildren']);
 
         return new ItemCategoryResource($itemCategory);
@@ -126,7 +126,7 @@ class ItemCategoryApiController extends Controller
         Gate::authorize('view', $itemCategory);
 
         $children = $itemCategory->children()
-            ->with(['parent', 'creator', 'updater'])
+            ->with(['parent', 'defaultUnit', 'creator', 'updater'])
             ->withCount(['children', 'activeChildren'])
             ->get();
 

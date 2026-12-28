@@ -63,6 +63,20 @@ const codeError = computed(
     () => duplicateCodeError.value || form.errors.category_code || null
 );
 
+const groupedUnitOptions = computed(() => {
+    const groups = new Map<string, UnitOption[]>();
+    for (const unit of props.unitOptions) {
+        const groupName = unit.category_name || 'Other';
+        const existing = groups.get(groupName) ?? [];
+        existing.push(unit);
+        groups.set(groupName, existing);
+    }
+    return Array.from(groups.entries()).map(([label, options]) => ({
+        label,
+        options,
+    }));
+});
+
 async function checkDuplicateCode(): Promise<void> {
     const trimmed = form.category_code.trim();
     if (!trimmed) {
@@ -295,13 +309,19 @@ function submit(saveAndAnother = false): void {
                         <option :value="null">
                             {{ unitOptions.length === 0 ? 'Units master not yet configured' : 'None' }}
                         </option>
-                        <option
-                            v-for="unit in unitOptions"
-                            :key="unit.id"
-                            :value="unit.id"
+                        <optgroup
+                            v-for="group in groupedUnitOptions"
+                            :key="group.label"
+                            :label="group.label"
                         >
-                            {{ unit.name }}{{ unit.code ? ` (${unit.code})` : '' }}
-                        </option>
+                            <option
+                                v-for="unit in group.options"
+                                :key="unit.id"
+                                :value="unit.id"
+                            >
+                                {{ unit.name }}{{ unit.unit_symbol ? ` (${unit.unit_symbol})` : unit.code ? ` (${unit.code})` : '' }}{{ unit.status === 'inactive' ? ' [Inactive]' : '' }}
+                            </option>
+                        </optgroup>
                     </select>
                     <p v-if="form.errors.default_unit_id" id="default_unit_id_error" class="mt-1 text-xs text-rose-600">
                         {{ form.errors.default_unit_id }}

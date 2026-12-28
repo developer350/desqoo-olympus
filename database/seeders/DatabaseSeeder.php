@@ -29,12 +29,16 @@ class DatabaseSeeder extends Seeder
             'name' => 'Desqoo Sparta Administrator',
             'password' => $password,
             'email_verified_at' => now(),
+            
             'role' => UserRole::SuperAdmin,
             'is_active' => true,
             'is_system' => true,
             'deleted_at' => null,
         ])->save();
 
-        $this->call(ItemCategorySeeder::class);
+        $this->call([
+            UnitSeeder::class,
+            ItemCategorySeeder::class,
+        ]);
     }
 }
