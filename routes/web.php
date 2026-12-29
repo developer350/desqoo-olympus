@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ItemCategoryApiController;
 use App\Http\Controllers\Api\RackApiController;
+use App\Http\Controllers\Api\StockStatusApiController;
 use App\Http\Controllers\Api\StorageLocationApiController;
 use App\Http\Controllers\Api\UnitApiController;
 use App\Http\Controllers\Api\WarehouseApiController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemCategoryController;
 use App\Http\Controllers\RackController;
+use App\Http\Controllers\StockStatusController;
 use App\Http\Controllers\StorageLocationController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
@@ -593,6 +595,94 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('bins.destroy');
         Route::get('/{rack}/activity-logs', [RackApiController::class, 'activityLogs'])
             ->whereNumber('rack')
+            ->name('activity-logs.index');
+    });
+
+    Route::prefix('masters/stock-statuses')->name('masters.stock-statuses.')->group(function () {
+        Route::get('/', [StockStatusController::class, 'index'])->name('index');
+        Route::get('/create', [StockStatusController::class, 'create'])->name('create');
+        Route::post('/', [StockStatusController::class, 'store'])
+            ->middleware('throttle:stock-status-write')
+            ->name('store');
+        Route::post('/bulk', [StockStatusController::class, 'bulk'])
+            ->middleware('throttle:stock-status-bulk')
+            ->name('bulk');
+        Route::get('/check-code', [StockStatusController::class, 'checkCode'])
+            ->middleware('throttle:stock-status-check')
+            ->name('check-code');
+        Route::get('/check-name', [StockStatusController::class, 'checkName'])
+            ->middleware('throttle:stock-status-check')
+            ->name('check-name');
+        Route::get('/export', [StockStatusController::class, 'export'])
+            ->middleware('throttle:stock-status-export')
+            ->name('export');
+        Route::get('/import/template', [StockStatusController::class, 'importTemplate'])
+            ->middleware('throttle:stock-status-export')
+            ->name('import.template');
+        Route::post('/import/preview', [StockStatusController::class, 'importPreview'])
+            ->middleware('throttle:stock-status-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [StockStatusController::class, 'importConfirm'])
+            ->middleware('throttle:stock-status-import')
+            ->name('import.confirm');
+        Route::get('/{stockStatus}', [StockStatusController::class, 'show'])
+            ->whereNumber('stockStatus')
+            ->name('show');
+        Route::get('/{stockStatus}/edit', [StockStatusController::class, 'edit'])
+            ->whereNumber('stockStatus')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{stockStatus}', [StockStatusController::class, 'update'])
+            ->whereNumber('stockStatus')
+            ->middleware('throttle:stock-status-write')
+            ->name('update');
+        Route::delete('/{stockStatus}', [StockStatusController::class, 'destroy'])
+            ->whereNumber('stockStatus')
+            ->middleware('throttle:stock-status-write')
+            ->name('destroy');
+        Route::patch('/{stockStatus}/status', [StockStatusController::class, 'toggleStatus'])
+            ->whereNumber('stockStatus')
+            ->middleware('throttle:stock-status-write')
+            ->name('toggle-status');
+    });
+
+    Route::prefix('api/stock-statuses')->name('api.stock-statuses.')->group(function () {
+        Route::get('/', [StockStatusApiController::class, 'index'])->name('index');
+        Route::post('/', [StockStatusApiController::class, 'store'])
+            ->middleware('throttle:stock-status-write')
+            ->name('store');
+        Route::post('/bulk', [StockStatusApiController::class, 'bulk'])
+            ->middleware('throttle:stock-status-bulk')
+            ->name('bulk');
+        Route::get('/options', [StockStatusApiController::class, 'options'])->name('options');
+        Route::get('/export', [StockStatusApiController::class, 'export'])
+            ->middleware('throttle:stock-status-export')
+            ->name('export');
+        Route::get('/import/template', [StockStatusApiController::class, 'importTemplate'])
+            ->middleware('throttle:stock-status-export')
+            ->name('import.template');
+        Route::post('/import/preview', [StockStatusApiController::class, 'importPreview'])
+            ->middleware('throttle:stock-status-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [StockStatusApiController::class, 'importConfirm'])
+            ->middleware('throttle:stock-status-import')
+            ->name('import.confirm');
+        Route::get('/{stockStatus}', [StockStatusApiController::class, 'show'])
+            ->whereNumber('stockStatus')
+            ->name('show');
+        Route::match(['put', 'patch'], '/{stockStatus}', [StockStatusApiController::class, 'update'])
+            ->whereNumber('stockStatus')
+            ->middleware('throttle:stock-status-write')
+            ->name('update');
+        Route::delete('/{stockStatus}', [StockStatusApiController::class, 'destroy'])
+            ->whereNumber('stockStatus')
+            ->middleware('throttle:stock-status-write')
+            ->name('destroy');
+        Route::patch('/{stockStatus}/status', [StockStatusApiController::class, 'toggleStatus'])
+            ->whereNumber('stockStatus')
+            ->middleware('throttle:stock-status-write')
+            ->name('toggle-status');
+        Route::get('/{stockStatus}/activity-logs', [StockStatusApiController::class, 'activityLogs'])
+            ->whereNumber('stockStatus')
             ->name('activity-logs.index');
     });
 
