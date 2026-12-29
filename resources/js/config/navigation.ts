@@ -156,8 +156,10 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                         id: 'warehouse-master',
                         label: 'Warehouse / Store Master',
                         icon: 'masters',
-                        implemented: false,
-                        badge: 'Soon',
+                        implemented: true,
+                        route: routes.warehouses,
+                        matchPrefix: '/masters/warehouses',
+                        requiredPermission: 'warehouses.view',
                     },
                     {
                         id: 'machine-master',
