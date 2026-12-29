@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\ItemCategoryApiController;
 use App\Http\Controllers\Api\UnitApiController;
+use App\Http\Controllers\Api\WarehouseApiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemCategoryController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WarehouseController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -207,6 +209,148 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->whereNumber('unit')
             ->middleware('throttle:unit-write')
             ->name('toggle-status');
+    });
+
+    Route::prefix('masters/warehouses')->name('masters.warehouses.')->group(function () {
+        Route::get('/', [WarehouseController::class, 'index'])->name('index');
+        Route::get('/create', [WarehouseController::class, 'create'])->name('create');
+        Route::post('/', [WarehouseController::class, 'store'])
+            ->middleware('throttle:warehouse-write')
+            ->name('store');
+        Route::post('/bulk', [WarehouseController::class, 'bulk'])
+            ->middleware('throttle:warehouse-bulk')
+            ->name('bulk');
+        Route::get('/check-code', [WarehouseController::class, 'checkCode'])
+            ->middleware('throttle:warehouse-check')
+            ->name('check-code');
+        Route::get('/check-name', [WarehouseController::class, 'checkName'])
+            ->middleware('throttle:warehouse-check')
+            ->name('check-name');
+        Route::get('/export', [WarehouseController::class, 'export'])
+            ->middleware('throttle:warehouse-export')
+            ->name('export');
+        Route::get('/import/template', [WarehouseController::class, 'importTemplate'])
+            ->middleware('throttle:warehouse-export')
+            ->name('import.template');
+        Route::post('/import/preview', [WarehouseController::class, 'importPreview'])
+            ->middleware('throttle:warehouse-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [WarehouseController::class, 'importConfirm'])
+            ->middleware('throttle:warehouse-import')
+            ->name('import.confirm');
+        Route::get('/{warehouse}', [WarehouseController::class, 'show'])
+            ->whereNumber('warehouse')
+            ->name('show');
+        Route::get('/{warehouse}/edit', [WarehouseController::class, 'edit'])
+            ->whereNumber('warehouse')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{warehouse}', [WarehouseController::class, 'update'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('update');
+        Route::delete('/{warehouse}', [WarehouseController::class, 'destroy'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('destroy');
+        Route::patch('/{warehouse}/status', [WarehouseController::class, 'toggleStatus'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('toggle-status');
+        Route::post('/{warehouse}/storage-locations', [WarehouseController::class, 'storeStorageLocation'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('storage-locations.store');
+        Route::match(['put', 'patch'], '/{warehouse}/storage-locations/{storageLocation}', [WarehouseController::class, 'updateStorageLocation'])
+            ->whereNumber(['warehouse', 'storageLocation'])
+            ->middleware('throttle:warehouse-write')
+            ->name('storage-locations.update');
+        Route::delete('/{warehouse}/storage-locations/{storageLocation}', [WarehouseController::class, 'destroyStorageLocation'])
+            ->whereNumber(['warehouse', 'storageLocation'])
+            ->middleware('throttle:warehouse-write')
+            ->name('storage-locations.destroy');
+        Route::post('/{warehouse}/racks', [WarehouseController::class, 'storeRack'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('racks.store');
+        Route::match(['put', 'patch'], '/{warehouse}/racks/{rack}', [WarehouseController::class, 'updateRack'])
+            ->whereNumber(['warehouse', 'rack'])
+            ->middleware('throttle:warehouse-write')
+            ->name('racks.update');
+        Route::delete('/{warehouse}/racks/{rack}', [WarehouseController::class, 'destroyRack'])
+            ->whereNumber(['warehouse', 'rack'])
+            ->middleware('throttle:warehouse-write')
+            ->name('racks.destroy');
+    });
+
+    Route::prefix('api/warehouses')->name('api.warehouses.')->group(function () {
+        Route::get('/', [WarehouseApiController::class, 'index'])->name('index');
+        Route::post('/', [WarehouseApiController::class, 'store'])
+            ->middleware('throttle:warehouse-write')
+            ->name('store');
+        Route::post('/bulk', [WarehouseApiController::class, 'bulk'])
+            ->middleware('throttle:warehouse-bulk')
+            ->name('bulk');
+        Route::get('/options', [WarehouseApiController::class, 'options'])->name('options');
+        Route::get('/export', [WarehouseApiController::class, 'export'])
+            ->middleware('throttle:warehouse-export')
+            ->name('export');
+        Route::get('/import/template', [WarehouseApiController::class, 'importTemplate'])
+            ->middleware('throttle:warehouse-export')
+            ->name('import.template');
+        Route::post('/import/preview', [WarehouseApiController::class, 'importPreview'])
+            ->middleware('throttle:warehouse-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [WarehouseApiController::class, 'importConfirm'])
+            ->middleware('throttle:warehouse-import')
+            ->name('import.confirm');
+        Route::get('/{warehouse}', [WarehouseApiController::class, 'show'])
+            ->whereNumber('warehouse')
+            ->name('show');
+        Route::match(['put', 'patch'], '/{warehouse}', [WarehouseApiController::class, 'update'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('update');
+        Route::delete('/{warehouse}', [WarehouseApiController::class, 'destroy'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('destroy');
+        Route::patch('/{warehouse}/status', [WarehouseApiController::class, 'toggleStatus'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('toggle-status');
+        Route::get('/{warehouse}/storage-locations', [WarehouseApiController::class, 'storageLocations'])
+            ->whereNumber('warehouse')
+            ->name('storage-locations.index');
+        Route::post('/{warehouse}/storage-locations', [WarehouseApiController::class, 'storeStorageLocation'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('storage-locations.store');
+        Route::match(['put', 'patch'], '/{warehouse}/storage-locations/{storageLocation}', [WarehouseApiController::class, 'updateStorageLocation'])
+            ->whereNumber(['warehouse', 'storageLocation'])
+            ->middleware('throttle:warehouse-write')
+            ->name('storage-locations.update');
+        Route::delete('/{warehouse}/storage-locations/{storageLocation}', [WarehouseApiController::class, 'destroyStorageLocation'])
+            ->whereNumber(['warehouse', 'storageLocation'])
+            ->middleware('throttle:warehouse-write')
+            ->name('storage-locations.destroy');
+        Route::get('/{warehouse}/racks', [WarehouseApiController::class, 'racks'])
+            ->whereNumber('warehouse')
+            ->name('racks.index');
+        Route::post('/{warehouse}/racks', [WarehouseApiController::class, 'storeRack'])
+            ->whereNumber('warehouse')
+            ->middleware('throttle:warehouse-write')
+            ->name('racks.store');
+        Route::match(['put', 'patch'], '/{warehouse}/racks/{rack}', [WarehouseApiController::class, 'updateRack'])
+            ->whereNumber(['warehouse', 'rack'])
+            ->middleware('throttle:warehouse-write')
+            ->name('racks.update');
+        Route::delete('/{warehouse}/racks/{rack}', [WarehouseApiController::class, 'destroyRack'])
+            ->whereNumber(['warehouse', 'rack'])
+            ->middleware('throttle:warehouse-write')
+            ->name('racks.destroy');
+        Route::get('/{warehouse}/activity-logs', [WarehouseApiController::class, 'activityLogs'])
+            ->whereNumber('warehouse')
+            ->name('activity-logs.index');
     });
 
     Route::resource('users', UserController::class)->except(['create', 'show', 'edit']);

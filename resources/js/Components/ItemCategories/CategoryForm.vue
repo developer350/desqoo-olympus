@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import axios from 'axios';
+import { computed } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import { Save } from 'lucide-vue-next';
 import { routes } from '@/lib/routes';
@@ -55,14 +54,6 @@ const form = useForm({
     from_modal: props.isModal,
 });
 
-const duplicateCodeError = ref<string | null>(null);
-const isCheckingCode = ref(false);
-let codeCheckTimer: ReturnType<typeof setTimeout> | null = null;
-
-const codeError = computed(
-    () => duplicateCodeError.value || form.errors.category_code || null
-);
-
 const groupedUnitOptions = computed(() => {
     const groups = new Map<string, UnitOption[]>();
     for (const unit of props.unitOptions) {
@@ -77,48 +68,7 @@ const groupedUnitOptions = computed(() => {
     }));
 });
 
-async function checkDuplicateCode(): Promise<void> {
-    const trimmed = form.category_code.trim();
-    if (!trimmed) {
-        duplicateCodeError.value = null;
-        return;
-    }
-
-    isCheckingCode.value = true;
-    try {
-        const response = await axios.get<{ exists: boolean; message: string | null }>(
-            routes.itemCategoriesCheckCode,
-            {
-                params: {
-                    code: trimmed,
-                    ignore_id: props.mode === 'edit' ? props.category?.id : undefined,
-                },
-            }
-        );
-        duplicateCodeError.value = response.data.exists
-            ? (response.data.message ?? 'Category code already exists.')
-            : null;
-    } catch {
-        // Ignore network errors during live check; server validation enforces on submit
-    } finally {
-        isCheckingCode.value = false;
-    }
-}
-
-function onCodeInput(): void {
-    duplicateCodeError.value = null;
-    if (codeCheckTimer) {
-        clearTimeout(codeCheckTimer);
-    }
-    codeCheckTimer = setTimeout(() => {
-        void checkDuplicateCode();
-    }, 300);
-}
-
 function submit(saveAndAnother = false): void {
-    if (duplicateCodeError.value) {
-        return;
-    }
     form.save_and_another = saveAndAnother;
     form.from_modal = props.isModal;
 
@@ -130,7 +80,6 @@ function submit(saveAndAnother = false): void {
                     if (saveAndAnother) {
                         form.reset();
                         form.parent_id = props.preselectedParentId ?? null;
-                        duplicateCodeError.value = null;
                     } else {
                         emit('saved');
                     }
@@ -177,22 +126,19 @@ function submit(saveAndAnother = false): void {
                     </label>
                     <input
                         id="category_code"
-                        v-model="form.category_code"
+                        :value="mode === 'create' ? nextCodePreview : form.category_code"
                         type="text"
                         maxlength="30"
-                        :placeholder="mode === 'create' ? `Auto-generated (${nextCodePreview})` : ''"
-                        :aria-invalid="codeError ? 'true' : undefined"
-                        :aria-describedby="codeError ? 'category_code_error' : undefined"
-                        class="mt-1.5 w-full rounded-lg border bg-white px-3 py-2 font-mono text-sm uppercase text-slate-900 focus:ring-2 focus:ring-blue-600/20 focus:outline-none"
-                        :class="codeError ? 'border-rose-400 focus:border-rose-500' : 'border-slate-300 focus:border-blue-600'"
-                        @input="onCodeInput"
-                        @blur="checkDuplicateCode"
+                        readonly
+                        :aria-invalid="form.errors.category_code ? 'true' : undefined"
+                        :aria-describedby="form.errors.category_code ? 'category_code_error' : undefined"
+                        class="mt-1.5 w-full cursor-not-allowed rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-sm uppercase text-slate-600 focus:outline-none"
                     />
-                    <p v-if="codeError" id="category_code_error" class="mt-1 text-xs text-rose-600">
-                        {{ codeError }}
+                    <p v-if="form.errors.category_code" id="category_code_error" class="mt-1 text-xs text-rose-600">
+                        {{ form.errors.category_code }}
                     </p>
-                    <p v-else class="mt-1 text-[11px] text-slate-500">
-                        {{ mode === 'create' ? `Leave blank to auto-generate (${nextCodePreview}), or enter a unique code.` : 'Must be unique across all categories.' }}
+                    <p v-else-if="mode === 'create'" class="mt-1 text-[11px] text-slate-500">
+                        Auto-generated system code.
                     </p>
                 </div>
 
