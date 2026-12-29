@@ -171,6 +171,15 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                         requiredPermission: 'storage_locations.view',
                     },
                     {
+                        id: 'rack-management-master',
+                        label: 'Rack Management Master',
+                        icon: 'masters',
+                        implemented: true,
+                        route: routes.racks,
+                        matchPrefix: '/masters/racks',
+                        requiredPermission: 'racks.view',
+                    },
+                    {
                         id: 'machine-master',
                         label: 'Machine Master',
                         icon: 'masters',

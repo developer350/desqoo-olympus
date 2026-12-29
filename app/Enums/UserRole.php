@@ -82,6 +82,13 @@ enum UserRole: string
                 'storage_locations.toggle_status',
                 'storage_locations.import',
                 'storage_locations.export',
+                'racks.view',
+                'racks.create',
+                'racks.update',
+                'racks.delete',
+                'racks.toggle_status',
+                'racks.import',
+                'racks.export',
             ],
             self::Admin => [
                 'users.view',
@@ -123,6 +130,13 @@ enum UserRole: string
                 'storage_locations.toggle_status',
                 'storage_locations.import',
                 'storage_locations.export',
+                'racks.view',
+                'racks.create',
+                'racks.update',
+                'racks.delete',
+                'racks.toggle_status',
+                'racks.import',
+                'racks.export',
             ],
             self::ProductionManager => [
                 'item_categories.view',
@@ -146,6 +160,11 @@ enum UserRole: string
                 'storage_locations.update',
                 'storage_locations.toggle_status',
                 'storage_locations.export',
+                'racks.view',
+                'racks.create',
+                'racks.update',
+                'racks.toggle_status',
+                'racks.export',
             ],
             self::Supervisor => [
                 'item_categories.view',
@@ -157,6 +176,8 @@ enum UserRole: string
                 'warehouses.export',
                 'storage_locations.view',
                 'storage_locations.export',
+                'racks.view',
+                'racks.export',
             ],
             self::Operator,
             self::Viewer => [
@@ -165,6 +186,7 @@ enum UserRole: string
                 'unit_categories.view',
                 'warehouses.view',
                 'storage_locations.view',
+                'racks.view',
             ],
         };
     }

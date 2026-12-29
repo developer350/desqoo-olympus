@@ -8,7 +8,9 @@ use App\Models\Unit;
 use App\Models\UnitCategory;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Models\WarehouseRack;
 use App\Policies\ItemCategoryPolicy;
+use App\Policies\RackPolicy;
 use App\Policies\StorageLocationPolicy;
 use App\Policies\UnitCategoryPolicy;
 use App\Policies\UnitPolicy;
@@ -44,6 +46,47 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(UnitCategory::class, UnitCategoryPolicy::class);
         Gate::policy(Warehouse::class, WarehousePolicy::class);
         Gate::policy(StorageLocation::class, StorageLocationPolicy::class);
+        Gate::policy(WarehouseRack::class, RackPolicy::class);
+
+        RateLimiter::for('rack-import', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(5)->by($key);
+        });
+
+        RateLimiter::for('rack-export', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(15)->by($key);
+        });
+
+        RateLimiter::for('rack-bulk', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(10)->by($key);
+        });
+
+        RateLimiter::for('rack-check', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(60)->by($key);
+        });
+
+        RateLimiter::for('rack-write', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(30)->by($key);
+        });
 
         RateLimiter::for('storage-location-import', function (Request $request) {
             $key = $request->user() !== null
