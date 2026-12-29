@@ -180,6 +180,15 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                         requiredPermission: 'racks.view',
                     },
                     {
+                        id: 'stock-status-master',
+                        label: 'Stock Status Master',
+                        icon: 'masters',
+                        implemented: true,
+                        route: routes.stockStatuses,
+                        matchPrefix: '/masters/stock-statuses',
+                        requiredPermission: 'stock_statuses.view',
+                    },
+                    {
                         id: 'machine-master',
                         label: 'Machine Master',
                         icon: 'masters',

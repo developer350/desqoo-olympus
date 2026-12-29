@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UnitSeeder::class,
             ItemCategorySeeder::class,
+            StockStatusSeeder::class,
         ]);
     }
 }
