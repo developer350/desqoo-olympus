@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ItemCategoryApiController;
+use App\Http\Controllers\Api\RackApiController;
 use App\Http\Controllers\Api\StorageLocationApiController;
 use App\Http\Controllers\Api\UnitApiController;
 use App\Http\Controllers\Api\WarehouseApiController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemCategoryController;
+use App\Http\Controllers\RackController;
 use App\Http\Controllers\StorageLocationController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
@@ -452,6 +454,145 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('racks.index');
         Route::get('/{storageLocation}/activity-logs', [StorageLocationApiController::class, 'activityLogs'])
             ->whereNumber('storageLocation')
+            ->name('activity-logs.index');
+    });
+
+    Route::prefix('masters/racks')->name('masters.racks.')->group(function () {
+        Route::get('/', [RackController::class, 'index'])->name('index');
+        Route::get('/create', [RackController::class, 'create'])->name('create');
+        Route::post('/', [RackController::class, 'store'])
+            ->middleware('throttle:rack-write')
+            ->name('store');
+        Route::post('/bulk', [RackController::class, 'bulk'])
+            ->middleware('throttle:rack-bulk')
+            ->name('bulk');
+        Route::get('/check-code', [RackController::class, 'checkCode'])
+            ->middleware('throttle:rack-check')
+            ->name('check-code');
+        Route::get('/export', [RackController::class, 'export'])
+            ->middleware('throttle:rack-export')
+            ->name('export');
+        Route::get('/import/template', [RackController::class, 'importTemplate'])
+            ->middleware('throttle:rack-export')
+            ->name('import.template');
+        Route::post('/import/preview', [RackController::class, 'importPreview'])
+            ->middleware('throttle:rack-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [RackController::class, 'importConfirm'])
+            ->middleware('throttle:rack-import')
+            ->name('import.confirm');
+        Route::get('/{rack}', [RackController::class, 'show'])
+            ->whereNumber('rack')
+            ->name('show');
+        Route::get('/{rack}/edit', [RackController::class, 'edit'])
+            ->whereNumber('rack')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{rack}', [RackController::class, 'update'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('update');
+        Route::delete('/{rack}', [RackController::class, 'destroy'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('destroy');
+        Route::patch('/{rack}/status', [RackController::class, 'toggleStatus'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('toggle-status');
+        Route::post('/{rack}/shelves', [RackController::class, 'storeShelf'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('shelves.store');
+        Route::match(['put', 'patch'], '/{rack}/shelves/{shelf}', [RackController::class, 'updateShelf'])
+            ->whereNumber(['rack', 'shelf'])
+            ->middleware('throttle:rack-write')
+            ->name('shelves.update');
+        Route::delete('/{rack}/shelves/{shelf}', [RackController::class, 'destroyShelf'])
+            ->whereNumber(['rack', 'shelf'])
+            ->middleware('throttle:rack-write')
+            ->name('shelves.destroy');
+        Route::post('/{rack}/bins', [RackController::class, 'storeBin'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('bins.store');
+        Route::match(['put', 'patch'], '/{rack}/bins/{bin}', [RackController::class, 'updateBin'])
+            ->whereNumber(['rack', 'bin'])
+            ->middleware('throttle:rack-write')
+            ->name('bins.update');
+        Route::delete('/{rack}/bins/{bin}', [RackController::class, 'destroyBin'])
+            ->whereNumber(['rack', 'bin'])
+            ->middleware('throttle:rack-write')
+            ->name('bins.destroy');
+    });
+
+    Route::prefix('api/racks')->name('api.racks.')->group(function () {
+        Route::get('/', [RackApiController::class, 'index'])->name('index');
+        Route::post('/', [RackApiController::class, 'store'])
+            ->middleware('throttle:rack-write')
+            ->name('store');
+        Route::post('/bulk', [RackApiController::class, 'bulk'])
+            ->middleware('throttle:rack-bulk')
+            ->name('bulk');
+        Route::get('/options', [RackApiController::class, 'options'])->name('options');
+        Route::get('/export', [RackApiController::class, 'export'])
+            ->middleware('throttle:rack-export')
+            ->name('export');
+        Route::get('/import/template', [RackApiController::class, 'importTemplate'])
+            ->middleware('throttle:rack-export')
+            ->name('import.template');
+        Route::post('/import/preview', [RackApiController::class, 'importPreview'])
+            ->middleware('throttle:rack-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [RackApiController::class, 'importConfirm'])
+            ->middleware('throttle:rack-import')
+            ->name('import.confirm');
+        Route::get('/{rack}', [RackApiController::class, 'show'])
+            ->whereNumber('rack')
+            ->name('show');
+        Route::match(['put', 'patch'], '/{rack}', [RackApiController::class, 'update'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('update');
+        Route::delete('/{rack}', [RackApiController::class, 'destroy'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('destroy');
+        Route::patch('/{rack}/status', [RackApiController::class, 'toggleStatus'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('toggle-status');
+        Route::get('/{rack}/shelves', [RackApiController::class, 'shelves'])
+            ->whereNumber('rack')
+            ->name('shelves.index');
+        Route::post('/{rack}/shelves', [RackApiController::class, 'storeShelf'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('shelves.store');
+        Route::match(['put', 'patch'], '/{rack}/shelves/{shelf}', [RackApiController::class, 'updateShelf'])
+            ->whereNumber(['rack', 'shelf'])
+            ->middleware('throttle:rack-write')
+            ->name('shelves.update');
+        Route::delete('/{rack}/shelves/{shelf}', [RackApiController::class, 'destroyShelf'])
+            ->whereNumber(['rack', 'shelf'])
+            ->middleware('throttle:rack-write')
+            ->name('shelves.destroy');
+        Route::get('/{rack}/bins', [RackApiController::class, 'bins'])
+            ->whereNumber('rack')
+            ->name('bins.index');
+        Route::post('/{rack}/bins', [RackApiController::class, 'storeBin'])
+            ->whereNumber('rack')
+            ->middleware('throttle:rack-write')
+            ->name('bins.store');
+        Route::match(['put', 'patch'], '/{rack}/bins/{bin}', [RackApiController::class, 'updateBin'])
+            ->whereNumber(['rack', 'bin'])
+            ->middleware('throttle:rack-write')
+            ->name('bins.update');
+        Route::delete('/{rack}/bins/{bin}', [RackApiController::class, 'destroyBin'])
+            ->whereNumber(['rack', 'bin'])
+            ->middleware('throttle:rack-write')
+            ->name('bins.destroy');
+        Route::get('/{rack}/activity-logs', [RackApiController::class, 'activityLogs'])
+            ->whereNumber('rack')
             ->name('activity-logs.index');
     });
 
