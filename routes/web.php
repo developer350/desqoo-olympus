@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ItemCategoryApiController;
+use App\Http\Controllers\Api\StorageLocationApiController;
 use App\Http\Controllers\Api\UnitApiController;
 use App\Http\Controllers\Api\WarehouseApiController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemCategoryController;
+use App\Http\Controllers\StorageLocationController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WarehouseController;
@@ -350,6 +352,106 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('racks.destroy');
         Route::get('/{warehouse}/activity-logs', [WarehouseApiController::class, 'activityLogs'])
             ->whereNumber('warehouse')
+            ->name('activity-logs.index');
+    });
+
+    Route::prefix('masters/storage-locations')->name('masters.storage-locations.')->group(function () {
+        Route::get('/', [StorageLocationController::class, 'index'])->name('index');
+        Route::get('/create', [StorageLocationController::class, 'create'])->name('create');
+        Route::post('/', [StorageLocationController::class, 'store'])
+            ->middleware('throttle:storage-location-write')
+            ->name('store');
+        Route::post('/bulk', [StorageLocationController::class, 'bulk'])
+            ->middleware('throttle:storage-location-bulk')
+            ->name('bulk');
+        Route::get('/check-code', [StorageLocationController::class, 'checkCode'])
+            ->middleware('throttle:storage-location-check')
+            ->name('check-code');
+        Route::get('/export', [StorageLocationController::class, 'export'])
+            ->middleware('throttle:storage-location-export')
+            ->name('export');
+        Route::get('/import/template', [StorageLocationController::class, 'importTemplate'])
+            ->middleware('throttle:storage-location-export')
+            ->name('import.template');
+        Route::post('/import/preview', [StorageLocationController::class, 'importPreview'])
+            ->middleware('throttle:storage-location-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [StorageLocationController::class, 'importConfirm'])
+            ->middleware('throttle:storage-location-import')
+            ->name('import.confirm');
+        Route::get('/{storageLocation}', [StorageLocationController::class, 'show'])
+            ->whereNumber('storageLocation')
+            ->name('show');
+        Route::get('/{storageLocation}/edit', [StorageLocationController::class, 'edit'])
+            ->whereNumber('storageLocation')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{storageLocation}', [StorageLocationController::class, 'update'])
+            ->whereNumber('storageLocation')
+            ->middleware('throttle:storage-location-write')
+            ->name('update');
+        Route::delete('/{storageLocation}', [StorageLocationController::class, 'destroy'])
+            ->whereNumber('storageLocation')
+            ->middleware('throttle:storage-location-write')
+            ->name('destroy');
+        Route::patch('/{storageLocation}/status', [StorageLocationController::class, 'toggleStatus'])
+            ->whereNumber('storageLocation')
+            ->middleware('throttle:storage-location-write')
+            ->name('toggle-status');
+        Route::post('/{storageLocation}/racks', [StorageLocationController::class, 'storeRack'])
+            ->whereNumber('storageLocation')
+            ->middleware('throttle:storage-location-write')
+            ->name('racks.store');
+        Route::delete('/{storageLocation}/racks/{rack}', [StorageLocationController::class, 'destroyRack'])
+            ->whereNumber(['storageLocation', 'rack'])
+            ->middleware('throttle:storage-location-write')
+            ->name('racks.destroy');
+    });
+
+    Route::prefix('api/storage-locations')->name('api.storage-locations.')->group(function () {
+        Route::get('/', [StorageLocationApiController::class, 'index'])->name('index');
+        Route::post('/', [StorageLocationApiController::class, 'store'])
+            ->middleware('throttle:storage-location-write')
+            ->name('store');
+        Route::post('/bulk', [StorageLocationApiController::class, 'bulk'])
+            ->middleware('throttle:storage-location-bulk')
+            ->name('bulk');
+        Route::get('/options', [StorageLocationApiController::class, 'options'])->name('options');
+        Route::get('/parents', [StorageLocationApiController::class, 'parents'])->name('parents');
+        Route::get('/export', [StorageLocationApiController::class, 'export'])
+            ->middleware('throttle:storage-location-export')
+            ->name('export');
+        Route::get('/import/template', [StorageLocationApiController::class, 'importTemplate'])
+            ->middleware('throttle:storage-location-export')
+            ->name('import.template');
+        Route::post('/import/preview', [StorageLocationApiController::class, 'importPreview'])
+            ->middleware('throttle:storage-location-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [StorageLocationApiController::class, 'importConfirm'])
+            ->middleware('throttle:storage-location-import')
+            ->name('import.confirm');
+        Route::get('/{storageLocation}', [StorageLocationApiController::class, 'show'])
+            ->whereNumber('storageLocation')
+            ->name('show');
+        Route::match(['put', 'patch'], '/{storageLocation}', [StorageLocationApiController::class, 'update'])
+            ->whereNumber('storageLocation')
+            ->middleware('throttle:storage-location-write')
+            ->name('update');
+        Route::delete('/{storageLocation}', [StorageLocationApiController::class, 'destroy'])
+            ->whereNumber('storageLocation')
+            ->middleware('throttle:storage-location-write')
+            ->name('destroy');
+        Route::patch('/{storageLocation}/status', [StorageLocationApiController::class, 'toggleStatus'])
+            ->whereNumber('storageLocation')
+            ->middleware('throttle:storage-location-write')
+            ->name('toggle-status');
+        Route::get('/{storageLocation}/children', [StorageLocationApiController::class, 'children'])
+            ->whereNumber('storageLocation')
+            ->name('children');
+        Route::get('/{storageLocation}/racks', [StorageLocationApiController::class, 'racks'])
+            ->whereNumber('storageLocation')
+            ->name('racks.index');
+        Route::get('/{storageLocation}/activity-logs', [StorageLocationApiController::class, 'activityLogs'])
+            ->whereNumber('storageLocation')
             ->name('activity-logs.index');
     });
 

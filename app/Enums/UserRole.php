@@ -75,6 +75,13 @@ enum UserRole: string
                 'warehouses.toggle_status',
                 'warehouses.import',
                 'warehouses.export',
+                'storage_locations.view',
+                'storage_locations.create',
+                'storage_locations.update',
+                'storage_locations.delete',
+                'storage_locations.toggle_status',
+                'storage_locations.import',
+                'storage_locations.export',
             ],
             self::Admin => [
                 'users.view',
@@ -109,6 +116,13 @@ enum UserRole: string
                 'warehouses.toggle_status',
                 'warehouses.import',
                 'warehouses.export',
+                'storage_locations.view',
+                'storage_locations.create',
+                'storage_locations.update',
+                'storage_locations.delete',
+                'storage_locations.toggle_status',
+                'storage_locations.import',
+                'storage_locations.export',
             ],
             self::ProductionManager => [
                 'item_categories.view',
@@ -127,6 +141,11 @@ enum UserRole: string
                 'warehouses.update',
                 'warehouses.toggle_status',
                 'warehouses.export',
+                'storage_locations.view',
+                'storage_locations.create',
+                'storage_locations.update',
+                'storage_locations.toggle_status',
+                'storage_locations.export',
             ],
             self::Supervisor => [
                 'item_categories.view',
@@ -136,6 +155,8 @@ enum UserRole: string
                 'unit_categories.view',
                 'warehouses.view',
                 'warehouses.export',
+                'storage_locations.view',
+                'storage_locations.export',
             ],
             self::Operator,
             self::Viewer => [
@@ -143,6 +164,7 @@ enum UserRole: string
                 'units.view',
                 'unit_categories.view',
                 'warehouses.view',
+                'storage_locations.view',
             ],
         };
     }

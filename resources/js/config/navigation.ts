@@ -162,6 +162,15 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                         requiredPermission: 'warehouses.view',
                     },
                     {
+                        id: 'storage-location-master',
+                        label: 'Storage Location Master',
+                        icon: 'masters',
+                        implemented: true,
+                        route: routes.storageLocations,
+                        matchPrefix: '/masters/storage-locations',
+                        requiredPermission: 'storage_locations.view',
+                    },
+                    {
                         id: 'machine-master',
                         label: 'Machine Master',
                         icon: 'masters',
