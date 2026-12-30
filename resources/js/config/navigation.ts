@@ -137,6 +137,15 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                         requiredPermission: 'item_categories.view',
                     },
                     {
+                        id: 'item-type-master',
+                        label: 'Item Type Master',
+                        icon: 'masters',
+                        implemented: true,
+                        route: routes.itemTypes,
+                        matchPrefix: '/masters/item-types',
+                        requiredPermission: 'item_types.view',
+                    },
+                    {
                         id: 'item-master',
                         label: 'Item Master',
                         icon: 'masters',

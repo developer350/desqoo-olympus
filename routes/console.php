@@ -14,6 +14,7 @@ Schedule::call(function (): void {
     $directories = [
         storage_path('app/private/imports/units'),
         storage_path('app/private/imports/item-categories'),
+        storage_path('app/private/imports/item-types'),
         storage_path('app/private/tmp'),
     ];
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ItemCategoryApiController;
+use App\Http\Controllers\Api\ItemTypeApiController;
 use App\Http\Controllers\Api\RackApiController;
 use App\Http\Controllers\Api\StockStatusApiController;
 use App\Http\Controllers\Api\StorageLocationApiController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemCategoryController;
+use App\Http\Controllers\ItemTypeController;
 use App\Http\Controllers\RackController;
 use App\Http\Controllers\StockStatusController;
 use App\Http\Controllers\StorageLocationController;
@@ -683,6 +685,94 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->name('toggle-status');
         Route::get('/{stockStatus}/activity-logs', [StockStatusApiController::class, 'activityLogs'])
             ->whereNumber('stockStatus')
+            ->name('activity-logs.index');
+    });
+
+    Route::prefix('masters/item-types')->name('masters.item-types.')->group(function () {
+        Route::get('/', [ItemTypeController::class, 'index'])->name('index');
+        Route::get('/create', [ItemTypeController::class, 'create'])->name('create');
+        Route::post('/', [ItemTypeController::class, 'store'])
+            ->middleware('throttle:item-type-write')
+            ->name('store');
+        Route::post('/bulk', [ItemTypeController::class, 'bulk'])
+            ->middleware('throttle:item-type-bulk')
+            ->name('bulk');
+        Route::get('/check-code', [ItemTypeController::class, 'checkCode'])
+            ->middleware('throttle:item-type-check')
+            ->name('check-code');
+        Route::get('/check-name', [ItemTypeController::class, 'checkName'])
+            ->middleware('throttle:item-type-check')
+            ->name('check-name');
+        Route::get('/export', [ItemTypeController::class, 'export'])
+            ->middleware('throttle:item-type-export')
+            ->name('export');
+        Route::get('/import/template', [ItemTypeController::class, 'importTemplate'])
+            ->middleware('throttle:item-type-export')
+            ->name('import.template');
+        Route::post('/import/preview', [ItemTypeController::class, 'importPreview'])
+            ->middleware('throttle:item-type-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [ItemTypeController::class, 'importConfirm'])
+            ->middleware('throttle:item-type-import')
+            ->name('import.confirm');
+        Route::get('/{itemType}', [ItemTypeController::class, 'show'])
+            ->whereNumber('itemType')
+            ->name('show');
+        Route::get('/{itemType}/edit', [ItemTypeController::class, 'edit'])
+            ->whereNumber('itemType')
+            ->name('edit');
+        Route::match(['put', 'patch'], '/{itemType}', [ItemTypeController::class, 'update'])
+            ->whereNumber('itemType')
+            ->middleware('throttle:item-type-write')
+            ->name('update');
+        Route::delete('/{itemType}', [ItemTypeController::class, 'destroy'])
+            ->whereNumber('itemType')
+            ->middleware('throttle:item-type-write')
+            ->name('destroy');
+        Route::patch('/{itemType}/status', [ItemTypeController::class, 'toggleStatus'])
+            ->whereNumber('itemType')
+            ->middleware('throttle:item-type-write')
+            ->name('toggle-status');
+    });
+
+    Route::prefix('api/item-types')->name('api.item-types.')->group(function () {
+        Route::get('/', [ItemTypeApiController::class, 'index'])->name('index');
+        Route::post('/', [ItemTypeApiController::class, 'store'])
+            ->middleware('throttle:item-type-write')
+            ->name('store');
+        Route::post('/bulk', [ItemTypeApiController::class, 'bulk'])
+            ->middleware('throttle:item-type-bulk')
+            ->name('bulk');
+        Route::get('/options', [ItemTypeApiController::class, 'options'])->name('options');
+        Route::get('/export', [ItemTypeApiController::class, 'export'])
+            ->middleware('throttle:item-type-export')
+            ->name('export');
+        Route::get('/import/template', [ItemTypeApiController::class, 'importTemplate'])
+            ->middleware('throttle:item-type-export')
+            ->name('import.template');
+        Route::post('/import/preview', [ItemTypeApiController::class, 'importPreview'])
+            ->middleware('throttle:item-type-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [ItemTypeApiController::class, 'importConfirm'])
+            ->middleware('throttle:item-type-import')
+            ->name('import.confirm');
+        Route::get('/{itemType}', [ItemTypeApiController::class, 'show'])
+            ->whereNumber('itemType')
+            ->name('show');
+        Route::match(['put', 'patch'], '/{itemType}', [ItemTypeApiController::class, 'update'])
+            ->whereNumber('itemType')
+            ->middleware('throttle:item-type-write')
+            ->name('update');
+        Route::delete('/{itemType}', [ItemTypeApiController::class, 'destroy'])
+            ->whereNumber('itemType')
+            ->middleware('throttle:item-type-write')
+            ->name('destroy');
+        Route::patch('/{itemType}/status', [ItemTypeApiController::class, 'toggleStatus'])
+            ->whereNumber('itemType')
+            ->middleware('throttle:item-type-write')
+            ->name('toggle-status');
+        Route::get('/{itemType}/activity-logs', [ItemTypeApiController::class, 'activityLogs'])
+            ->whereNumber('itemType')
             ->name('activity-logs.index');
     });
 
