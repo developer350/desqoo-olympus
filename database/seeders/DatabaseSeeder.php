@@ -41,6 +41,7 @@ class DatabaseSeeder extends Seeder
             ItemCategorySeeder::class,
             StockStatusSeeder::class,
             ItemTypeSeeder::class,
+            ItemSeeder::class,
         ]);
     }
 }

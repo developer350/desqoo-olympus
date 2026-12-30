@@ -95,6 +95,15 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
         label: 'Inventory',
         items: [
             {
+                id: 'inventory-items',
+                label: 'Items',
+                icon: 'production-inventory',
+                implemented: true,
+                route: routes.items,
+                matchPrefix: '/masters/items',
+                requiredPermission: 'items.view',
+            },
+            {
                 id: 'production-inventory',
                 label: 'Production Inventory',
                 icon: 'production-inventory',
@@ -144,13 +153,6 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                         route: routes.itemTypes,
                         matchPrefix: '/masters/item-types',
                         requiredPermission: 'item_types.view',
-                    },
-                    {
-                        id: 'item-master',
-                        label: 'Item Master',
-                        icon: 'masters',
-                        implemented: false,
-                        badge: 'Soon',
                     },
                     {
                         id: 'unit-of-measurement',

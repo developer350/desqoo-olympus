@@ -271,20 +271,15 @@ test('status toggle and deletion restrictions work as expected', function () {
     expect(ItemCategory::query()->find($child->id))->toBeNull();
     expect(ItemCategory::withTrashed()->find($child->id))->not->toBeNull();
 
-    // If future items table exists with linked item, parent deletion is blocked
-    Schema::create('items', function ($table): void {
-        $table->id();
-        $table->unsignedBigInteger('category_id');
-        $table->softDeletes();
-    });
-    DB::table('items')->insert(['category_id' => $parent->id]);
+    // When items table has a linked item, parent deletion is blocked
+    \App\Models\Item::factory()->create([
+        'item_category_id' => $parent->id,
+    ]);
 
     $this->actingAs($admin)
         ->delete("/masters/item-categories/{$parent->id}")
         ->assertSessionHas('error');
     expect(ItemCategory::query()->find($parent->id))->not->toBeNull();
-
-    Schema::dropIfExists('items');
 });
 
 test('unauthorized roles cannot create, update, toggle status, or delete categories', function () {

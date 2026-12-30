@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\ItemType;
 use App\Models\StorageLocation;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WarehouseRack;
 use App\Policies\ItemCategoryPolicy;
+use App\Policies\ItemPolicy;
 use App\Policies\ItemTypePolicy;
 use App\Policies\RackPolicy;
 use App\Policies\StorageLocationPolicy;
@@ -53,6 +55,47 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(WarehouseRack::class, RackPolicy::class);
         Gate::policy(StockStatus::class, StockStatusPolicy::class);
         Gate::policy(ItemType::class, ItemTypePolicy::class);
+        Gate::policy(Item::class, ItemPolicy::class);
+
+        RateLimiter::for('item-import', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(5)->by($key);
+        });
+
+        RateLimiter::for('item-export', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(15)->by($key);
+        });
+
+        RateLimiter::for('item-bulk', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(10)->by($key);
+        });
+
+        RateLimiter::for('item-check', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(60)->by($key);
+        });
+
+        RateLimiter::for('item-write', function (Request $request) {
+            $key = $request->user() !== null
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(30)->by($key);
+        });
 
         RateLimiter::for('item-type-import', function (Request $request) {
             $key = $request->user() !== null
