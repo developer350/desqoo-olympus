@@ -96,6 +96,13 @@ enum UserRole: string
                 'stock_statuses.toggle_status',
                 'stock_statuses.import',
                 'stock_statuses.export',
+                'item_types.view',
+                'item_types.create',
+                'item_types.update',
+                'item_types.delete',
+                'item_types.toggle_status',
+                'item_types.import',
+                'item_types.export',
             ],
             self::Admin => [
                 'users.view',
@@ -151,6 +158,13 @@ enum UserRole: string
                 'stock_statuses.toggle_status',
                 'stock_statuses.import',
                 'stock_statuses.export',
+                'item_types.view',
+                'item_types.create',
+                'item_types.update',
+                'item_types.delete',
+                'item_types.toggle_status',
+                'item_types.import',
+                'item_types.export',
             ],
             self::ProductionManager => [
                 'item_categories.view',
@@ -184,6 +198,11 @@ enum UserRole: string
                 'stock_statuses.update',
                 'stock_statuses.toggle_status',
                 'stock_statuses.export',
+                'item_types.view',
+                'item_types.create',
+                'item_types.update',
+                'item_types.toggle_status',
+                'item_types.export',
             ],
             self::Supervisor => [
                 'item_categories.view',
@@ -199,6 +218,8 @@ enum UserRole: string
                 'racks.export',
                 'stock_statuses.view',
                 'stock_statuses.export',
+                'item_types.view',
+                'item_types.export',
             ],
             self::Operator,
             self::Viewer => [
@@ -209,6 +230,7 @@ enum UserRole: string
                 'storage_locations.view',
                 'racks.view',
                 'stock_statuses.view',
+                'item_types.view',
             ],
         };
     }
