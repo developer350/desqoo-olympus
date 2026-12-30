@@ -185,12 +185,10 @@ it('records activity logs with field diffs, supports toggle, bulk actions, and b
         ->assertOk()
         ->assertJson(['available' => true]);
 
-    // Simulate items table with a linked item -> blocks deletion
-    Schema::create('items', function (Blueprint $table): void {
-        $table->id();
-        $table->unsignedBigInteger('item_type_id');
-    });
-    DB::table('items')->insert(['item_type_id' => $itemType->id]);
+    // Linked item in items table -> blocks deletion
+    \App\Models\Item::factory()->create([
+        'item_type_id' => $itemType->id,
+    ]);
 
     $this->actingAs($admin)
         ->delete(route('masters.item-types.destroy', $itemType))

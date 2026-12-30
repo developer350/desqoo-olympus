@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ItemApiController;
 use App\Http\Controllers\Api\ItemCategoryApiController;
 use App\Http\Controllers\Api\ItemTypeApiController;
 use App\Http\Controllers\Api\RackApiController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemCategoryController;
+use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemTypeController;
 use App\Http\Controllers\RackController;
 use App\Http\Controllers\StockStatusController;
@@ -774,6 +776,113 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/{itemType}/activity-logs', [ItemTypeApiController::class, 'activityLogs'])
             ->whereNumber('itemType')
             ->name('activity-logs.index');
+    });
+
+    Route::prefix('masters/items')->name('masters.items.')->group(function () {
+        Route::get('/', [ItemController::class, 'index'])->name('index');
+        Route::get('/create', [ItemController::class, 'create'])->name('create');
+        Route::post('/', [ItemController::class, 'store'])
+            ->middleware('throttle:item-write')
+            ->name('store');
+        Route::post('/bulk', [ItemController::class, 'bulk'])
+            ->middleware('throttle:item-bulk')
+            ->name('bulk');
+        Route::get('/preview-code', [ItemController::class, 'previewCode'])
+            ->middleware('throttle:item-check')
+            ->name('preview-code');
+        Route::get('/check-name', [ItemController::class, 'checkName'])
+            ->middleware('throttle:item-check')
+            ->name('check-name');
+        Route::get('/export', [ItemController::class, 'export'])
+            ->middleware('throttle:item-export')
+            ->name('export');
+        Route::get('/import/template', [ItemController::class, 'importTemplate'])
+            ->middleware('throttle:item-export')
+            ->name('import.template');
+        Route::post('/import/preview', [ItemController::class, 'importPreview'])
+            ->middleware('throttle:item-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [ItemController::class, 'importConfirm'])
+            ->middleware('throttle:item-import')
+            ->name('import.confirm');
+        Route::get('/{item}', [ItemController::class, 'show'])
+            ->whereNumber('item')
+            ->name('show');
+        Route::get('/{item}/edit', [ItemController::class, 'edit'])
+            ->whereNumber('item')
+            ->name('edit');
+        Route::match(['put', 'patch', 'post'], '/{item}', [ItemController::class, 'update'])
+            ->whereNumber('item')
+            ->middleware('throttle:item-write')
+            ->name('update');
+        Route::delete('/{item}', [ItemController::class, 'destroy'])
+            ->whereNumber('item')
+            ->middleware('throttle:item-write')
+            ->name('destroy');
+        Route::patch('/{item}/status', [ItemController::class, 'toggleStatus'])
+            ->whereNumber('item')
+            ->middleware('throttle:item-write')
+            ->name('toggle-status');
+        Route::post('/{item}/attachments', [ItemController::class, 'storeAttachment'])
+            ->whereNumber('item')
+            ->middleware('throttle:item-write')
+            ->name('attachments.store');
+        Route::get('/{item}/attachments/{attachment}/download', [ItemController::class, 'downloadAttachment'])
+            ->whereNumber(['item', 'attachment'])
+            ->name('attachments.download');
+        Route::delete('/{item}/attachments/{attachment}', [ItemController::class, 'destroyAttachment'])
+            ->whereNumber(['item', 'attachment'])
+            ->middleware('throttle:item-write')
+            ->name('attachments.destroy');
+    });
+
+    Route::prefix('api/items')->name('api.items.')->group(function () {
+        Route::get('/', [ItemApiController::class, 'index'])->name('index');
+        Route::post('/', [ItemApiController::class, 'store'])
+            ->middleware('throttle:item-write')
+            ->name('store');
+        Route::post('/bulk', [ItemApiController::class, 'bulk'])
+            ->middleware('throttle:item-bulk')
+            ->name('bulk');
+        Route::get('/options', [ItemApiController::class, 'options'])->name('options');
+        Route::get('/export', [ItemApiController::class, 'export'])
+            ->middleware('throttle:item-export')
+            ->name('export');
+        Route::get('/import/template', [ItemApiController::class, 'importTemplate'])
+            ->middleware('throttle:item-export')
+            ->name('import.template');
+        Route::post('/import/preview', [ItemApiController::class, 'importPreview'])
+            ->middleware('throttle:item-import')
+            ->name('import.preview');
+        Route::post('/import/confirm', [ItemApiController::class, 'importConfirm'])
+            ->middleware('throttle:item-import')
+            ->name('import.confirm');
+        Route::get('/{item}', [ItemApiController::class, 'show'])
+            ->whereNumber('item')
+            ->name('show');
+        Route::match(['put', 'patch'], '/{item}', [ItemApiController::class, 'update'])
+            ->whereNumber('item')
+            ->middleware('throttle:item-write')
+            ->name('update');
+        Route::delete('/{item}', [ItemApiController::class, 'destroy'])
+            ->whereNumber('item')
+            ->middleware('throttle:item-write')
+            ->name('destroy');
+        Route::patch('/{item}/status', [ItemApiController::class, 'toggleStatus'])
+            ->whereNumber('item')
+            ->middleware('throttle:item-write')
+            ->name('toggle-status');
+        Route::get('/{item}/activity-logs', [ItemApiController::class, 'activityLogs'])
+            ->whereNumber('item')
+            ->name('activity-logs.index');
+        Route::post('/{item}/attachments', [ItemApiController::class, 'storeAttachment'])
+            ->whereNumber('item')
+            ->middleware('throttle:item-write')
+            ->name('attachments.store');
+        Route::delete('/{item}/attachments/{attachment}', [ItemApiController::class, 'destroyAttachment'])
+            ->whereNumber(['item', 'attachment'])
+            ->middleware('throttle:item-write')
+            ->name('attachments.destroy');
     });
 
     Route::resource('users', UserController::class)->except(['create', 'show', 'edit']);
