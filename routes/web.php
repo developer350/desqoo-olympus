@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ItemApiController;
+use App\Http\Controllers\Api\SerialNumberApiController;
 use App\Http\Controllers\Api\ItemCategoryApiController;
 use App\Http\Controllers\Api\ItemTypeApiController;
 use App\Http\Controllers\Api\RackApiController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ItemCategoryController;
 use App\Http\Controllers\ItemController;
+use App\Http\Controllers\SerialNumberController;
 use App\Http\Controllers\ItemTypeController;
 use App\Http\Controllers\RackController;
 use App\Http\Controllers\StockStatusController;
@@ -882,6 +884,95 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::delete('/{item}/attachments/{attachment}', [ItemApiController::class, 'destroyAttachment'])
             ->whereNumber(['item', 'attachment'])
             ->middleware('throttle:item-write')
+            ->name('attachments.destroy');
+    });
+
+    Route::prefix('masters/serial-numbers')->name('masters.serial-numbers.')->group(function () {
+        Route::get('/', [SerialNumberController::class, 'index'])->name('index');
+        Route::get('/create', [SerialNumberController::class, 'create'])->name('create');
+        Route::post('/', [SerialNumberController::class, 'store'])
+            ->middleware('throttle:serial-number-write')
+            ->name('store');
+        Route::post('/bulk', [SerialNumberController::class, 'bulk'])
+            ->middleware('throttle:serial-number-bulk')
+            ->name('bulk');
+        Route::get('/check-serial', [SerialNumberController::class, 'checkSerial'])
+            ->middleware('throttle:serial-number-check')
+            ->name('check-serial');
+        Route::get('/export', [SerialNumberController::class, 'export'])
+            ->middleware('throttle:serial-number-export')
+            ->name('export');
+        Route::get('/{serialNumber}', [SerialNumberController::class, 'show'])
+            ->whereNumber('serialNumber')
+            ->name('show');
+        Route::get('/{serialNumber}/edit', [SerialNumberController::class, 'edit'])
+            ->whereNumber('serialNumber')
+            ->name('edit');
+        Route::match(['put', 'patch', 'post'], '/{serialNumber}', [SerialNumberController::class, 'update'])
+            ->whereNumber('serialNumber')
+            ->middleware('throttle:serial-number-write')
+            ->name('update');
+        Route::delete('/{serialNumber}', [SerialNumberController::class, 'destroy'])
+            ->whereNumber('serialNumber')
+            ->middleware('throttle:serial-number-write')
+            ->name('destroy');
+        Route::post('/{serialNumber}/transition', [SerialNumberController::class, 'transitionStatus'])
+            ->whereNumber('serialNumber')
+            ->middleware('throttle:serial-number-write')
+            ->name('transition');
+        Route::post('/{serialNumber}/attachments', [SerialNumberController::class, 'storeAttachment'])
+            ->whereNumber('serialNumber')
+            ->middleware('throttle:serial-number-write')
+            ->name('attachments.store');
+        Route::get('/{serialNumber}/attachments/{attachment}/download', [SerialNumberController::class, 'downloadAttachment'])
+            ->whereNumber(['serialNumber', 'attachment'])
+            ->name('attachments.download');
+        Route::delete('/{serialNumber}/attachments/{attachment}', [SerialNumberController::class, 'destroyAttachment'])
+            ->whereNumber(['serialNumber', 'attachment'])
+            ->middleware('throttle:serial-number-write')
+            ->name('attachments.destroy');
+    });
+
+    Route::prefix('api/serial-numbers')->name('api.serial-numbers.')->group(function () {
+        Route::get('/', [SerialNumberApiController::class, 'index'])->name('index');
+        Route::post('/', [SerialNumberApiController::class, 'store'])
+            ->middleware('throttle:serial-number-write')
+            ->name('store');
+        Route::post('/bulk', [SerialNumberApiController::class, 'bulk'])
+            ->middleware('throttle:serial-number-bulk')
+            ->name('bulk');
+        Route::get('/options', [SerialNumberApiController::class, 'options'])->name('options');
+        Route::get('/export', [SerialNumberApiController::class, 'export'])
+            ->middleware('throttle:serial-number-export')
+            ->name('export');
+        Route::get('/{serialNumber}', [SerialNumberApiController::class, 'show'])
+            ->whereNumber('serialNumber')
+            ->name('show');
+        Route::match(['put', 'patch'], '/{serialNumber}', [SerialNumberApiController::class, 'update'])
+            ->whereNumber('serialNumber')
+            ->middleware('throttle:serial-number-write')
+            ->name('update');
+        Route::delete('/{serialNumber}', [SerialNumberApiController::class, 'destroy'])
+            ->whereNumber('serialNumber')
+            ->middleware('throttle:serial-number-write')
+            ->name('destroy');
+        Route::post('/{serialNumber}/transition', [SerialNumberApiController::class, 'transitionStatus'])
+            ->whereNumber('serialNumber')
+            ->middleware('throttle:serial-number-write')
+            ->name('transition');
+        Route::get('/{serialNumber}/status-histories', [SerialNumberApiController::class, 'statusHistory'])
+            ->whereNumber('serialNumber')
+            ->name('status-histories.index');
+        Route::get('/{serialNumber}/activity-logs', [SerialNumberApiController::class, 'activityLogs'])
+            ->whereNumber('serialNumber')
+            ->name('activity-logs.index');
+        Route::post('/{serialNumber}/attachments', [SerialNumberApiController::class, 'storeAttachment'])
+            ->whereNumber('serialNumber')
+            ->middleware('throttle:serial-number-write')
+            ->name('attachments.store');
+        Route::delete('/{serialNumber}/attachments/{attachment}', [SerialNumberApiController::class, 'destroyAttachment'])
+            ->whereNumber(['serialNumber', 'attachment'])
+            ->middleware('throttle:serial-number-write')
             ->name('attachments.destroy');
     });
 

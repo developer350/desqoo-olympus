@@ -200,6 +200,15 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
                         requiredPermission: 'stock_statuses.view',
                     },
                     {
+                        id: 'serial-number-master',
+                        label: 'Serial Number Master',
+                        icon: 'masters',
+                        implemented: true,
+                        route: routes.serialNumbers,
+                        matchPrefix: '/masters/serial-numbers',
+                        requiredPermission: 'serial_numbers.view',
+                    },
+                    {
                         id: 'machine-master',
                         label: 'Machine Master',
                         icon: 'masters',
